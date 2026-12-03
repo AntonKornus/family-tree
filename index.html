@@ -373,7 +373,6 @@
                oninput="searchPerson(this.value)"/>
         <button class="btn btn-outline" onclick="fitTree()">🎯 Відцентрувати</button>
         <button class="btn" onclick="openModal()">+ Додати людину</button>
-        <button class="btn btn-outline" id="btn-import" style="display:none" onclick="runImport()"></button>
         <button class="btn btn-outline" onclick="logout()">Вийти</button>
     </div>
 </header>
@@ -523,7 +522,6 @@
                 }));
                 $("login-screen").style.display = "none";
                 renderTree();
-                checkImport();
             } else {
                 localStorage.removeItem("stoyko_family_pass");
                 if (!silent) {
@@ -1370,50 +1368,6 @@ iframe{display:block;width:100%;height:120px;border:none}
                 offset: {x: sbw > cw - 200 ? 0 : -sbw / 2, y: 0} // центр видимої частини, не під панеллю
             });
         }
-    }
-
-    // Імпорт даних із родинної таблиці (data/kornus-import.json)
-    let importData = null;
-    const pending = () => {
-        if (!importData) return {people: [], fixes: []};
-        const ids = new Set(familyData.map(x => String(x.id)));
-        const names = new Set(familyData.map(x => String(x.name).trim().toLowerCase()));
-        const people = importData.people.filter(x => !ids.has(x.id) && !names.has(x.name.trim().toLowerCase()));
-        const fixes = importData.fixes.filter(f => {
-            const cur = familyData.find(x => String(x.id) === f.id);
-            return cur && Object.entries(f.set).some(([k, v]) => !String(cur[k] || "").trim() || (k === "gender" && cur[k] !== v));
-        });
-        return {people, fixes};
-    };
-    async function checkImport() {
-        try {
-            if (!importData) importData = await (await fetch("data/kornus-import.json", {cache: "no-store"})).json();
-        } catch (e) { return; }
-        const {people, fixes} = pending(), btn = $("btn-import");
-        btn.style.display = people.length || fixes.length ? "inline-block" : "none";
-        btn.innerText = `⬇ Імпорт: ${people.length} нових`;
-    }
-    async function runImport() {
-        const {people, fixes} = pending();
-        if (!confirm(`Додати ${people.length} людей і оновити ${fixes.length} наявні картки з таблиці «${importData.source}»?`)) return;
-        showLoader(true);
-        let fail = 0;
-        const post = person => fetch(API_URL, {method: "POST", body: JSON.stringify({action: "save", password: savedPassword, person})});
-        for (const x of people) {
-            try { await post({...x, birthYear: textDate(x.birthYear), deathYear: textDate(x.deathYear)}); } catch (e) { fail++; }
-        }
-        for (const f of fixes) {
-            const cur = familyData.find(x => String(x.id) === f.id);
-            const up = {...cur};
-            for (const [k, v] of Object.entries(f.set)) if (!String(cur[k] || "").trim() || k === "gender") up[k] = v;
-            const person = {id: up.id, name: up.name, birthYear: textDate(up.birthYear || ""), deathYear: textDate(up.deathYear || ""),
-                gender: up.gender, birthPlace: up.birthPlace || "", fatherId: up.fatherId || "", motherId: up.motherId || "",
-                spouseId: up.spouseId || "", photo: up.photo || "", shortBio: up.shortBio || ""};
-            try { await post(person); } catch (e) { fail++; }
-        }
-        await login(true);
-        showLoader(false);
-        if (fail) alert(`Не вдалося зберегти записів: ${fail}. Натисніть «Імпорт» ще раз.`);
     }
 
     function showLoader(show) {
