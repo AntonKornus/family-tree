@@ -633,7 +633,9 @@
             mctx.font = f;
             tw = Math.max(tw, mctx.measureText(t).width);
         });
-        c.w = Math.ceil(Math.min(300, Math.max(190, PAD + 2 + AV + 10 + tw + PAD + 2)));
+        const full = PAD + 2 + AV + 10 + tw + PAD + 2;
+        c.truncated = full > 300;
+        c.w = Math.ceil(Math.min(300, Math.max(190, full)));
         return c;
     }
 
@@ -728,7 +730,7 @@
         };
     }
 
-    // Предки + нащадки + чоловік/дружина — для підсвічування при наведенні
+    // Предки + нащадки + їхні чоловіки/дружини — для підсвічування при наведенні
     function lineageOf(id) {
         const set = new Set([String(id)]);
         const up = i => {
@@ -749,8 +751,11 @@
         });
         up(String(id));
         down(String(id));
-        const sp = kin.byId[String(id)]?.spouseId;
-        if (sp) set.add(String(sp));
+        // + чоловіки й дружини всіх підсвічених (щоб не «губились» батьки без прив'язки чи другі бабусі/дідусі)
+        [...set].forEach(i => {
+            const sp = kin.byId[i]?.spouseId;
+            if (sp) set.add(String(sp));
+        });
         return set;
     }
 
@@ -788,7 +793,8 @@
         };
 
         familyData.forEach(p => {
-            nodes.add({id: p.id, level: levels[p.id] || 0, shape: "custom", ctxRenderer: drawCard, title: p.name});
+            nodes.add({id: p.id, level: levels[p.id] || 0, shape: "custom", ctxRenderer: drawCard,
+                title: cardInfo[p.id].truncated ? p.name : undefined}); // підказка лише для обрізаних імен
             if (p.fatherId) edgesDS.add({from: p.fatherId, to: p.id, ...parentEdge});
             if (p.motherId) edgesDS.add({from: p.motherId, to: p.id, ...parentEdge});
             if (p.spouseId) {
