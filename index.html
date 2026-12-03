@@ -1,882 +1,903 @@
 <!DOCTYPE html>
 <html lang="uk">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Генеалогічне Дерево</title>
-  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
-  <style>
-    :root {
-      --primary: #2c5282;
-      --primary-hover: #1a365d;
-      --bg: #f7fafc;
-      --card: #ffffff;
-      --text: #2d3748;
-      --border: #e2e8f0;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Генеалогічне Дерево</title>
+    <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+    <style>
+        :root {
+            --primary: #2c5282;
+            --primary-hover: #1a365d;
+            --bg: #f7fafc;
+            --text: #2d3748;
+            --border: #e2e8f0
+        }
 
-    /* Екран входу */
-    #login-screen {
-      position: fixed; inset: 0; background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
-      display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
-    }
-    .login-box {
-      background: white; padding: 32px; border-radius: 12px; width: 100%; max-width: 380px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.2); text-align: center;
-    }
-    .login-box h2 { margin-bottom: 8px; color: #1a365d; }
-    .login-box p { font-size: 14px; color: #718096; margin-bottom: 20px; }
-    .login-box input {
-      width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px;
-      font-size: 16px; margin-bottom: 12px; text-align: center; letter-spacing: 2px;
-    }
-    .btn {
-      background: var(--primary); color: white; border: none; padding: 10px 16px;
-      border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.2s;
-    }
-    .btn:hover { background: var(--primary-hover); }
-    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
-    .btn-outline:hover { background: #ebf8ff; }
-    .btn-danger { background: #e53e3e; }
-    .btn-danger:hover { background: #c53030; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif
+        }
 
-    /* Верхня панель */
-    header {
-      background: white; padding: 12px 20px; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    }
-    header h1 { font-size: 18px; color: #1a365d; }
-    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .search-input { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden
+        }
 
-    /* Полотно дерева */
-    #main-container { flex: 1; position: relative; display: flex; overflow: hidden; }
-    #network { flex: 1; height: 100%; background: #edf2f7; }
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #1a365d, #2c5282);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px
+        }
 
-    /* Бічна картка вузла */
-    #sidebar {
-      width: 400px; max-width: 100%; background: white; border-left: 1px solid var(--border);
-      padding: 20px; overflow-y: auto; display: none; flex-direction: column; gap: 14px;
-      position: absolute; right: 0; top: 0; bottom: 0; z-index: 10; box-shadow: -4px 0 15px rgba(0,0,0,0.08);
-    }
-    #sidebar.active { display: flex; }
-    .close-btn { align-self: flex-end; background: none; border: none; font-size: 24px; cursor: pointer; color: #718096; line-height: 1; }
-    .person-photo { width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; background: #e2e8f0; }
-    .person-title { font-size: 20px; font-weight: 700; color: #1a365d; }
-    .person-meta { font-size: 13px; color: #4a5568; line-height: 1.6; }
-    .person-short-bio { font-size: 14px; line-height: 1.6; background: #f7fafc; padding: 12px; border-radius: 8px; border-left: 3px solid var(--primary); }
-    .card-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+        .login-box {
+            background: #fff;
+            padding: 32px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, .2);
+            text-align: center
+        }
 
-    /* Модальне вікно редагування */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none;
-      align-items: center; justify-content: center; z-index: 50; padding: 16px;
-    }
-    .modal-backdrop.active { display: flex; }
-    .modal {
-      background: white; border-radius: 12px; width: 100%; max-width: 880px; max-height: 92vh;
-      overflow-y: auto; padding: 28px; display: flex; flex-direction: column; gap: 14px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
-    }
-    .form-group { display: flex; flex-direction: column; gap: 5px; }
-    .form-group label { font-size: 13px; font-weight: 600; color: #4a5568; }
-    .form-group input, .form-group select, .form-group textarea {
-      padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; width: 100%;
-    }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 640px) { .form-row { grid-template-columns: 1fr; } }
+        .login-box h2 {
+            margin-bottom: 8px;
+            color: #1a365d
+        }
 
-    .photo-preview-wrap { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
-    .photo-preview { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); display: none; }
+        .login-box p {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 20px
+        }
 
-    #loader {
-      position: fixed; inset: 0; background: rgba(255,255,255,0.85); display: none;
-      align-items: center; justify-content: center; z-index: 2000; font-weight: 600; color: var(--primary); font-size: 16px;
-    }
-  </style>
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 12px;
+            text-align: center;
+            letter-spacing: 2px
+        }
+
+        .btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .2s
+        }
+
+        .btn:hover {
+            background: var(--primary-hover)
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary)
+        }
+
+        .btn-outline:hover {
+            background: #ebf8ff
+        }
+
+        .btn-danger {
+            background: #e53e3e
+        }
+
+        .btn-danger:hover {
+            background: #c53030
+        }
+
+        header {
+            background: #fff;
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap
+        }
+
+        header h1 {
+            font-size: 18px;
+            color: #1a365d
+        }
+
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px
+        }
+
+        #main-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            overflow: hidden
+        }
+
+        #network {
+            flex: 1;
+            height: 100%;
+            background: #edf2f7
+        }
+
+        #sidebar {
+            width: 400px;
+            max-width: 100%;
+            background: #fff;
+            border-left: 1px solid var(--border);
+            padding: 20px;
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 10;
+            box-shadow: -4px 0 15px rgba(0, 0, 0, .08)
+        }
+
+        #sidebar.active {
+            display: flex
+        }
+
+        .close-btn {
+            align-self: flex-end;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #718096;
+            line-height: 1
+        }
+
+        .person-photo {
+            width: 100%;
+            max-height: 240px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #e2e8f0
+        }
+
+        .person-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1a365d
+        }
+
+        .person-meta {
+            font-size: 13px;
+            color: #4a5568;
+            line-height: 1.6
+        }
+
+        .person-short-bio {
+            font-size: 14px;
+            line-height: 1.6;
+            background: #f7fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid var(--primary)
+        }
+
+        .card-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 16px
+        }
+
+        .modal-backdrop.active {
+            display: flex
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 880px;
+            max-height: 92vh;
+            overflow-y: auto;
+            padding: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, .25)
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            width: 100%
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns:1fr 1fr;
+            gap: 12px
+        }
+
+        @media (max-width: 640px) {
+            .form-row {
+                grid-template-columns:1fr
+            }
+        }
+
+        .photo-preview-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 4px
+        }
+
+        .photo-preview {
+            width: 64px;
+            height: 64px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            display: none
+        }
+
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, .85);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 16px
+        }
+    </style>
 </head>
 <body>
-
 <div id="loader">Синхронізація з Google Диском...</div>
 
-<!-- ЕКРАН ВХОДУ -->
 <div id="login-screen">
-  <div class="login-box">
-    <h2>Генеалогічне Дерево</h2>
-    <p>Введіть сімейний пароль для перегляду та редагування</p>
-    <input type="password" id="password-input" placeholder="••••" onkeyup="if(event.key==='Enter') login()" />
-    <button class="btn" style="width:100%" onclick="login()">Увійти</button>
-    <p id="login-error" style="color:#e53e3e; margin-top:10px; display:none;"></p>
-  </div>
+    <div class="login-box">
+        <h2>Генеалогічне Дерево</h2>
+        <p>Введіть сімейний пароль для перегляду та редагування</p>
+        <input type="password" id="password-input" placeholder="••••" onkeyup="if(event.key==='Enter') login()"/>
+        <button class="btn" style="width:100%" onclick="login()">Увійти</button>
+        <p id="login-error" style="color:#e53e3e;margin-top:10px;display:none"></p>
+    </div>
 </div>
 
-<!-- ГОЛОВНИЙ ІНТЕРФЕЙС -->
 <header>
-  <h1>🌳 Генеалогічне Дерево</h1>
-  <div class="controls">
-    <input type="text" class="search-input" id="search" placeholder="Пошук за ім'ям..." oninput="searchPerson(this.value)" />
-    <button class="btn btn-outline" onclick="fitTree()">🎯 Відцентрувати</button>
-    <button class="btn" onclick="openModal()">+ Додати людину</button>
-    <button class="btn btn-outline" onclick="logout()">Вийти</button>
-  </div>
+    <h1>🌳 Генеалогічне Дерево</h1>
+    <div class="controls">
+        <input type="text" class="search-input" id="search" placeholder="Пошук за ім'ям..."
+               oninput="searchPerson(this.value)"/>
+        <button class="btn btn-outline" onclick="fitTree()">🎯 Відцентрувати</button>
+        <button class="btn" onclick="openModal()">+ Додати людину</button>
+        <button class="btn btn-outline" onclick="logout()">Вийти</button>
+    </div>
 </header>
 
 <div id="main-container">
-  <div id="network"></div>
-
-  <!-- БІЧНА КАРТКА ВУЗЛА -->
-  <aside id="sidebar">
-    <button class="close-btn" onclick="closeSidebar()" title="Закрити (Esc)">&times;</button>
-    <img id="sb-photo" class="person-photo" src="" alt="" style="display:none" />
-    <div class="person-title" id="sb-name"></div>
-    <div class="person-meta" id="sb-meta"></div>
-    <div class="person-short-bio" id="sb-short-bio"></div>
-    <div class="card-actions">
-      <button class="btn" onclick="openFullBioWindow()">📄 Відкрити досьє у новому вікні</button>
-      <button class="btn btn-outline" onclick="addSpouseToCurrent()">💍 + Додати чоловіка / дружину</button>
-      <button class="btn btn-outline" onclick="addChildToCurrent()">👶 + Додати дитину цій людині</button>
-      <button class="btn btn-outline" onclick="editCurrentPerson()">✏️ Редагувати картку</button>
-    </div>
-  </aside>
+    <div id="network"></div>
+    <aside id="sidebar">
+        <button class="close-btn" onclick="closeSidebar()" title="Закрити (Esc)">&times;</button>
+        <img id="sb-photo" class="person-photo" src="" alt="" style="display:none"/>
+        <div class="person-title" id="sb-name"></div>
+        <div class="person-meta" id="sb-meta"></div>
+        <div class="person-short-bio" id="sb-short-bio"></div>
+        <div class="card-actions">
+            <button class="btn" onclick="openFullBioWindow()">📄 Відкрити досьє у новому вікні</button>
+            <button class="btn btn-outline" onclick="addSpouseToCurrent()">💍 + Додати чоловіка / дружину</button>
+            <button class="btn btn-outline" onclick="addChildToCurrent()">👶 + Додати дитину цій людині</button>
+            <button class="btn btn-outline" onclick="editCurrentPerson()">✏️ Редагувати картку</button>
+        </div>
+    </aside>
 </div>
 
-<!-- МОДАЛЬНЕ ВІКНО ДОДАВАННЯ / РЕДАГУВАННЯ -->
-<div class="modal-backdrop" id="edit-modal" onclick="if(event.target === this) closeModal()">
-  <div class="modal">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 id="modal-title">Додати родича</h3>
-      <button class="close-btn" onclick="closeModal()" title="Закрити (Esc)">&times;</button>
+<div class="modal-backdrop" id="edit-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3 id="modal-title">Додати родича</h3>
+            <button class="close-btn" onclick="closeModal()" title="Закрити (Esc)">&times;</button>
+        </div>
+        <input type="hidden" id="f-id"/>
+        <div class="form-group"><label>Прізвище, Ім'я, По батькові *</label>
+            <input type="text" id="f-name" placeholder="Наприклад: Стойко Іван Антонович"/></div>
+        <div class="form-row">
+            <div class="form-group"><label>Дата або рік народження (необов'язково)</label>
+                <input type="text" id="f-birth" placeholder="Напр.: 10.10.1991 або 1889"/></div>
+            <div class="form-group"><label>Дата або рік смерті (необов'язково)</label>
+                <input type="text" id="f-death" placeholder="Напр.: 27.04.1933 або порожньо"/></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Стать</label>
+                <select id="f-gender">
+                    <option value="M">Чоловіча</option>
+                    <option value="F">Жіноча</option>
+                </select></div>
+            <div class="form-group"><label>Місце народження / проживання</label>
+                <input type="text" id="f-place" placeholder="с. Хрінівка"/></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label>Батько</label><select id="f-father">
+                <option value="">— Не вказано —</option>
+            </select></div>
+            <div class="form-group"><label>Мати</label><select id="f-mother">
+                <option value="">— Не вказано —</option>
+            </select></div>
+        </div>
+        <div class="form-group"><label>Чоловік / Дружина</label><select id="f-spouse">
+            <option value="">— Не вказано —</option>
+        </select></div>
+        <div class="form-group"><label>Фотографія (завантажити з пристрою)</label>
+            <input type="file" id="f-photo-file" accept="image/*" onchange="handlePhotoUpload(event)"/>
+            <input type="hidden" id="f-photo"/>
+            <div class="photo-preview-wrap">
+                <img id="f-photo-preview" class="photo-preview" src="" alt=""/>
+                <button type="button" class="btn btn-outline" id="btn-clear-photo"
+                        style="display:none;padding:4px 10px;font-size:12px" onclick="clearPhoto()">Видалити фото
+                </button>
+            </div>
+        </div>
+        <div class="form-group"><label>Коротка біографія (для бічної картки в дереві)</label>
+            <textarea id="f-short" rows="3" placeholder="Основні факти життя..."></textarea></div>
+        <p style="font-size:13px;color:#718096">Повна біографія та архівні документи зберігаються як Google Docs у папці
+            людини на Диску — відкрийте «досьє» з бічної картки.</p>
+        <div style="display:flex;justify-content:space-between;margin-top:10px;gap:10px">
+            <button class="btn btn-danger" id="btn-delete" onclick="deletePerson()" style="display:none">Видалити
+            </button>
+            <div style="display:flex;gap:8px;margin-left:auto">
+                <button class="btn btn-outline" onclick="closeModal()">Скасувати</button>
+                <button class="btn" onclick="savePerson()">Зберегти в Google Диск</button>
+            </div>
+        </div>
     </div>
-    <input type="hidden" id="f-id" />
-    <div class="form-group">
-      <label>Прізвище, Ім'я, По батькові *</label>
-      <input type="text" id="f-name" placeholder="Наприклад: Стойко Іван Антонович" required />
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Дата або рік народження (необов'язково)</label>
-        <input type="text" id="f-birth" placeholder="Напр.: 10.10.1991 або 1889" />
-      </div>
-      <div class="form-group">
-        <label>Дата або рік смерті (необов'язково)</label>
-        <input type="text" id="f-death" placeholder="Напр.: 27.04.1933 або порожньо" />
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Стать</label>
-        <select id="f-gender">
-          <option value="M">Чоловіча</option>
-          <option value="F">Жіноча</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Місце народження / проживання</label>
-        <input type="text" id="f-place" placeholder="с. Хрінівка" />
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Батько</label>
-        <select id="f-father"><option value="">— Не вказано —</option></select>
-      </div>
-      <div class="form-group">
-        <label>Мати</label>
-        <select id="f-mother"><option value="">— Не вказано —</option></select>
-      </div>
-    </div>
-    <div class="form-group">
-      <label>Чоловік / Дружина</label>
-      <select id="f-spouse"><option value="">— Не вказано —</option></select>
-    </div>
-    <div class="form-group">
-      <label>Фотографія (завантажити з пристрою)</label>
-      <input type="file" id="f-photo-file" accept="image/*" onchange="handlePhotoUpload(event)" />
-      <input type="hidden" id="f-photo" />
-      <div class="photo-preview-wrap">
-        <img id="f-photo-preview" class="photo-preview" src="" alt="Попередній перегляд" />
-        <button type="button" class="btn btn-outline" id="btn-clear-photo" style="display:none; padding:4px 10px; font-size:12px;" onclick="clearPhoto()">Видалити фото</button>
-      </div>
-    </div>
-    <div class="form-group">
-      <label>Коротка біографія (для бічної картки в дереві)</label>
-      <textarea id="f-short" rows="2" placeholder="Основні факти життя..."></textarea>
-    </div>
-    <div class="form-group">
-      <label>Збірна біографія (детальна історія життя)</label>
-      <textarea id="f-full" rows="5" placeholder="Детальна біографія, складена на основі документів та спогадів..."></textarea>
-    </div>
-    <div class="form-group">
-      <label>Архівні документи та розшифровки</label>
-      <textarea id="f-docs" rows="5" placeholder="Розшифровки протоколів, довідок, листів, свідоцтв..."></textarea>
-    </div>
-    <div style="display:flex; justify-content:space-between; margin-top:10px; gap:10px;">
-      <button class="btn btn-danger" id="btn-delete" onclick="deletePerson()" style="display:none">Видалити</button>
-      <div style="display:flex; gap:8px; margin-left:auto;">
-        <button class="btn btn-outline" onclick="closeModal()">Скасувати</button>
-        <button class="btn" onclick="savePerson()">Зберегти в Google Диск</button>
-      </div>
-    </div>
-  </div>
 </div>
 
 <script>
-  const API_URL = "https://script.google.com/macros/s/AKfycbyoqcaXYES0_GB4Ezmm9t4bsgpDztDxDteSVk14toqeXN94atWbQHohO3jls2ArHnVUpQ/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyoqcaXYES0_GB4Ezmm9t4bsgpDztDxDteSVk14toqeXN94atWbQHohO3jls2ArHnVUpQ/exec";
+    let familyData = [], network = null, currentPerson = null;
+    let savedPassword = localStorage.getItem("stoyko_family_pass") || "";
 
-  const LEVKO_ARCHIVE_DOCS = `
-    <h3>1. Обкладинки архівної кримінальної справи</h3>
-    <p><strong>Оригінальна обкладинка 1933 р.:</strong> Г.П.У. — У.С.С.Р. Винницкий областной отдел. Дело № 5379 / 42866 по обв. гр. Стойко Левко Семеновича. Начато 1933 г., окончено 1933 г. (Позначка олівцем: «27712 прекр.»).</p>
-    <p><strong>Архівна обкладинка КДБ (1989 р.):</strong> Уголовное дело № 24166 п.ф. (арх. № 27544) по обвинению Стойко Л. С. Начато: «23» III 1933 г. Окончено: «29» XI 1989 г.</p>
-    <hr style="margin:16px 0; border:none; border-top:1px solid #e2e8f0;">
-    <h3>2. Анкета обвинуваченого (18 березня 1933 р., м. Вінниця)</h3>
-    <ul>
-      <li><strong>Прізвище, ім'я та по батькові:</strong> Стойко Левко Семенович</li>
-      <li><strong>Рік та місце народження:</strong> 1889 р., с. Хрінівка Іллінецького району</li>
-      <li><strong>Професія та місце служби:</strong> Хлібороб; комірник на будівництві Будинку спеціалістів у м. Харкові (контора «Донбасжитлобуд»)</li>
-      <li><strong>Соціальне і політичне минуле:</strong> Рядовий царської армії (1914–1917 рр., звільнений за станом здоров'я)</li>
-      <li><strong>Попередні судимості:</strong> У 1924 р. притягувався до суду за вбивство бандита під час служби головою Сорочанського споживчого товариства — <strong>виправданий</strong></li>
-      <li><strong>Склад сім'ї (станом на березень 1933 р.):</strong> дружина Федора Петрівна (39 років), син Нестор Левкович (13 років), син Антон Левкович (8 років). Проживали в с. Хрінівка.</li>
-    </ul>
-    <hr style="margin:16px 0; border:none; border-top:1px solid #e2e8f0;">
-    <h3>3. Протокол обшуку (14 березня 1933 р., с. Хрінівка)</h3>
-    <p>Уповноважений Іллінецького райвідділу ДПУ Матящук у присутності голови сільради Г. Литвецького, секретаря комсомольського осередку М. Коржа та сільвиконавця М. Лисенка провів обшук у Левка Семеновича Стойка з метою виявлення зброї. Зброї не знайдено; вилучено лист від брата та два листи від дітей.</p>
-    <hr style="margin:16px 0; border:none; border-top:1px solid #e2e8f0;">
-    <h3>4. Протокол допиту обвинуваченого Л. С. Стойка (24 березня 1933 р.)</h3>
-    <p>Левко Стойко засвідчив, що його батько Семен до революції служив старшим нічним сторожем у поміщицькій економії, де сам Левко працював поденно. У 1914 р. завів власне господарство (2,5 десятини землі, пара коней, корова), того ж року мобілізований на війну, звільнений у 1917 р. через слабке здоров'я. У 1917–1919 рр. працював сторожем на залізничній станції Сорока. У 1919 р. обраний головою ревкому (1,5 року), згодом до 1929 р. працював у споживчому, кустарному та буряковому кооперативних товариствах. У 1929–1931 рр. був членом правління колгоспу. У грудні 1931 р. виключений з колгоспу, у січні 1932 р. розкуркулений, проте після заяви до райвиконкому хату родині повернули. З 4 лютого 1932 р. працював комірником у м. Харкові. <strong>Винним себе у контрреволюційній агітації не визнав.</strong></p>
-    <hr style="margin:16px 0; border:none; border-top:1px solid #e2e8f0;">
-    <h3>5. Виписка з протоколу Особливої наради при Колегії ДПУ УСРР № 64/968 (27 квітня 1933 р.)</h3>
-    <p>За обвинуваченням за ст. 54-10 КК УСРР ухвалено: <strong>«Стойко Леонтия (Левко) Семеновича заключить в КОНЦЛАГЕРЬ сроком на ТРИ года, считая срок с 15/III-33 г. Дело сдать в архив».</strong></p>
-    <hr style="margin:16px 0; border:none; border-top:1px solid #e2e8f0;">
-    <h3>6. Реабілітація та розшук справи родиною (1989–1993 рр.)</h3>
-    <p><strong>29 листопада 1989 р.</strong> висновком Прокуратури Вінницької області Стойко Левко Семенович повністю реабілітований на підставі ст. I Указу Президії ВР СРСР від 16.01.1989 р. Подальша табірна доля не встановлена.</p>
-    <p><strong>27 січня 1993 р.</strong> онука репресованого — <strong>Стойко Тетяна Антонівна</strong> (м. Київ, вул. Ванди Василевської, 4, кв. 24) звернулася із заявою до УСБУ по Вінницькій області, отримавши 1 лютого 1993 р. офіційну відповідь (вих. № С-24) про долю та реабілітацію діда.</p>
-  `;
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
+    const $ = id => document.getElementById(id);
+    const DATE_RE = /^\d{1,2}\.\d{1,2}\.\d{2,4}$/;
 
-  let familyData = [];
-  let network = null;
-  let currentPerson = null;
-  let savedPassword = localStorage.getItem("stoyko_family_pass") || "";
-
-  // Нормалізація дат (виправляє автоматичне форматування Google Таблиць у довгий рядок GMT)
-  function formatDateStr(val) {
-    if (val === null || val === undefined) return "";
-    let s = String(val).trim();
-    if (!s) return "";
-    // Якщо Google Таблиця перетворила дату в об'єкт Date ("Thu Oct 10 1991 00:00:00 GMT+0200...")
-    if (/^[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}\s+\d{4}/.test(s) || s.includes("GMT")) {
-      const d = new Date(s);
-      if (!isNaN(d.getTime())) {
-        const dd = String(d.getDate()).padStart(2, "0");
-        const mm = String(d.getMonth() + 1).padStart(2, "0");
-        const yyyy = d.getFullYear();
-        return `${dd}.${mm}.${yyyy}`;
-      }
+    function formatDateStr(val) {
+        if (val === null || val === undefined) return "";
+        const s = String(val).trim();
+        if (!s) return "";
+        if (/^[A-Za-z]{3}\s+[A-Za-z]{3}\s+\d{1,2}\s+\d{4}/.test(s) || s.includes("GMT")) {
+            const d = new Date(s);
+            if (!isNaN(d.getTime())) return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+        }
+        const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        return iso ? `${iso[3]}.${iso[2]}.${iso[1]}` : s;
     }
-    // Якщо ISO-формат YYYY-MM-DD
-    const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (isoMatch) {
-      return `${isoMatch[3]}.${isoMatch[2]}.${isoMatch[1]}`;
+
+    function extractYearNum(dateStr) {
+        if (!dateStr) return null;
+        const m = String(dateStr).match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
+        return m ? parseInt(m[1], 10) : null;
     }
-    return s;
-  }
 
-  // Витягує числовий рік для правильного сортування поколінь
-  function extractYearNum(dateStr) {
-    if (!dateStr) return null;
-    const m = String(dateStr).match(/\b(1[0-9]{3}|20[0-9]{2})\b/);
-    return m ? parseInt(m[1], 10) : null;
-  }
-
-  window.onload = () => {
-    if (savedPassword) {
-      document.getElementById("password-input").value = savedPassword;
-      login(true);
-    }
-  };
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      const modal = document.getElementById("edit-modal");
-      if (modal.classList.contains("active")) {
-        closeModal();
-      } else {
-        closeSidebar();
-      }
-    }
-  });
-
-  async function login(silent = false) {
-    const pass = document.getElementById("password-input").value.trim();
-    if (!pass) return;
-    showLoader(true);
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "get", password: pass })
-      });
-      const json = await res.json();
-      if (json.status === "ok") {
-        savedPassword = pass;
-        localStorage.setItem("stoyko_family_pass", pass);
-        familyData = json.data.map(p => ({
-          ...p,
-          birthYear: formatDateStr(p.birthYear),
-          deathYear: formatDateStr(p.deathYear)
-        }));
-        document.getElementById("login-screen").style.display = "none";
-        renderTree();
-      } else {
-        localStorage.removeItem("stoyko_family_pass");
-        if (!silent) {
-          const err = document.getElementById("login-error");
-          err.innerText = json.message || "Невірний пароль";
-          err.style.display = "block";
+    window.onload = () => {
+        if (savedPassword) {
+            $("password-input").value = savedPassword;
+            login(true);
         }
-      }
-    } catch (e) {
-      alert("Помилка з'єднання з Google Диском.");
-    }
-    showLoader(false);
-  }
-
-  function logout() {
-    localStorage.removeItem("stoyko_family_pass");
-    location.reload();
-  }
-
-  // Розрахунок рівнів поколінь (0 = найстарші, більші числа = молодші; при direction: "DU" молодші будуть зверху)
-  function computeGenerationLevels(people) {
-    const levels = {};
-    const byId = {};
-    people.forEach(p => { byId[String(p.id)] = p; });
-
-    // Початкове наближення за роком народження, якщо є
-    people.forEach(p => {
-      const y = extractYearNum(p.birthYear);
-      levels[p.id] = y ? Math.floor((y - 1850) / 25) : 0;
-    });
-
-    // Ітеративне вирівнювання родинних зв'язків (батьки -> діти, подружжя на одному рівні)
-    for (let iter = 0; iter < 15; iter++) {
-      let changed = false;
-      people.forEach(p => {
-        if (p.fatherId && levels[p.fatherId] !== undefined) {
-          if (levels[p.id] <= levels[p.fatherId]) {
-            levels[p.id] = levels[p.fatherId] + 1;
-            changed = true;
-          }
-        }
-        if (p.motherId && levels[p.motherId] !== undefined) {
-          if (levels[p.id] <= levels[p.motherId]) {
-            levels[p.id] = levels[p.motherId] + 1;
-            changed = true;
-          }
-        }
-        if (p.spouseId && levels[p.spouseId] !== undefined) {
-          const maxL = Math.max(levels[p.id], levels[p.spouseId]);
-          if (levels[p.id] !== maxL || levels[p.spouseId] !== maxL) {
-            levels[p.id] = maxL;
-            levels[p.spouseId] = maxL;
-            changed = true;
-          }
-        }
-      });
-      // Підтягуємо батьків без дітей знизу до рівня дітей - 1
-      people.forEach(p => {
-        if (p.fatherId && levels[p.fatherId] !== undefined && levels[p.id] - levels[p.fatherId] > 1 && !byId[p.fatherId].fatherId && !byId[p.fatherId].motherId) {
-          levels[p.fatherId] = levels[p.id] - 1;
-          changed = true;
-        }
-        if (p.motherId && levels[p.motherId] !== undefined && levels[p.id] - levels[p.motherId] > 1 && !byId[p.motherId].fatherId && !byId[p.motherId].motherId) {
-          levels[p.motherId] = levels[p.id] - 1;
-          changed = true;
-        }
-      });
-      if (!changed) break;
-    }
-    return levels;
-  }
-
-  function renderTree() {
-    const nodes = new vis.DataSet();
-    const edges = new vis.DataSet();
-    const spousePairs = new Set();
-    const levels = computeGenerationLevels(familyData);
-
-    // Автоматичний розрахунок відстані між вузлами залежно від довжини імен
-    let maxLabelLen = 18;
-    familyData.forEach(p => {
-      if (p.name && p.name.length > maxLabelLen) maxLabelLen = p.name.length;
-    });
-    const dynamicNodeSpacing = Math.max(240, maxLabelLen * 9 + 60);
-
-    familyData.forEach(p => {
-      const b = p.birthYear || "?";
-      const d = p.deathYear || "?";
-      const years = `\n(${b} – ${d})`;
-      nodes.add({
-        id: p.id,
-        label: p.name + years,
-        level: levels[p.id] || 0,
-        shape: "box",
-        margin: { top: 10, bottom: 10, left: 14, right: 14 },
-        color: {
-          background: p.gender === "F" ? "#fff5f7" : "#ebf8ff",
-          border: p.gender === "F" ? "#d53f8c" : "#3182ce",
-          highlight: { background: "#fefcbf", border: "#d69e2e" }
-        },
-        font: { size: 14, color: "#1a202c", face: "sans-serif" }
-      });
-
-      if (p.fatherId) edges.add({ from: p.fatherId, to: p.id, arrows: "to", color: { color: "#4a5568" } });
-      if (p.motherId) edges.add({ from: p.motherId, to: p.id, arrows: "to", color: { color: "#d53f8c" } });
-      if (p.spouseId) {
-        const pairKey = [String(p.id), String(p.spouseId)].sort().join("-");
-        if (!spousePairs.has(pairKey)) {
-          spousePairs.add(pairKey);
-          edges.add({
-            from: p.id,
-            to: p.spouseId,
-            dashes: true,
-            color: { color: "#38a169" },
-            label: "шлюб",
-            font: { size: 11, align: "top", background: "#edf2f7" }
-          });
-        }
-      }
-    });
-
-    const container = document.getElementById("network");
-    const options = {
-      layout: {
-        hierarchical: {
-          enabled: true,
-          direction: "DU", // Наймолодші (вищий level) зверху, предки (нижчий level) знизу
-          sortMethod: "directed",
-          levelSeparation: 140,
-          nodeSpacing: dynamicNodeSpacing,
-          treeSpacing: dynamicNodeSpacing + 40,
-          blockShifting: true,
-          edgeMinimization: true,
-          parentCentralization: true
-        }
-      },
-      physics: false,
-      interaction: { hover: true, navigationButtons: false }
     };
 
-    network = new vis.Network(container, { nodes, edges }, options);
-    network.on("click", params => {
-      if (params.nodes.length > 0) {
-        const person = familyData.find(x => String(x.id) === String(params.nodes[0]));
-        if (person) openSidebar(person);
-      } else {
-        closeSidebar();
-      }
+    document.addEventListener("keydown", e => {
+        if (e.key !== "Escape") return;
+        if ($("edit-modal").classList.contains("active")) closeModal(); else closeSidebar();
     });
-  }
 
-  function fitTree() {
-    if (network) network.fit({ animation: { duration: 400, easingFunction: "easeInOutQuad" } });
-  }
-
-  function openSidebar(p) {
-    currentPerson = p;
-    document.getElementById("sb-name").innerText = p.name;
-    const years = `${p.birthYear || "?"} — ${p.deathYear || "?"}`;
-    document.getElementById("sb-meta").innerHTML = `<strong>Дати життя:</strong> ${years}<br><strong>Місце:</strong> ${p.birthPlace || "не вказано"}`;
-    document.getElementById("sb-short-bio").innerText = p.shortBio || "Короткий опис ще не додано.";
-
-    const img = document.getElementById("sb-photo");
-    if (p.photo) {
-      img.src = p.photo;
-      img.style.display = "block";
-    } else {
-      img.style.display = "none";
-    }
-    document.getElementById("sidebar").classList.add("active");
-  }
-
-  function closeSidebar() {
-    document.getElementById("sidebar").classList.remove("active");
-  }
-
-  // Відкриття досьє у новому вікні з 2 вкладками та прямим редагуванням
-  function openFullBioWindow() {
-    if (!currentPerson) return;
-    const p = currentPerson;
-    const newWin = window.open("", "_blank");
-    const father = familyData.find(x => String(x.id) === String(p.fatherId))?.name || "невідомо";
-    const mother = familyData.find(x => String(x.id) === String(p.motherId))?.name || "невідомо";
-    const spouse = familyData.find(x => String(x.id) === String(p.spouseId))?.name || "не вказано";
-
-    let docsHtml = p.documents || "";
-    if (!docsHtml && p.name.includes("Левко")) {
-      docsHtml = LEVKO_ARCHIVE_DOCS;
-    }
-    const bioHtml = p.fullBio || "<p>Збірна біографія ще не заповнена. Натисніть «✏️ Редагувати біографію та документи», щоб додати текст.</p>";
-
-    const safePersonJson = JSON.stringify(p).replace(/<\/script>/gi, "<\\/script>");
-
-    newWin.document.write(`
-      <!DOCTYPE html>
-      <html lang="uk">
-      <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>${p.name} — Досьє</title>
-        <style>
-          * { box-sizing: border-box; }
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 880px; margin: 32px auto; padding: 0 20px 60px; line-height: 1.7; color: #1a202c; background: #fff; }
-          h1 { color: #1a365d; border-bottom: 2px solid #cbd5e0; padding-bottom: 10px; margin-bottom: 20px; }
-          h3 { color: #2c5282; margin-top: 24px; margin-bottom: 8px; }
-          .top-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-          .btn { background: #2c5282; color: white; border: none; padding: 9px 16px; border-radius: 7px; cursor: pointer; font-size: 14px; font-weight: 600; }
-          .btn:hover { background: #1a365d; }
-          .btn-outline { background: white; color: #2c5282; border: 1px solid #2c5282; }
-          .btn-outline:hover { background: #ebf8ff; }
-          .btn-save { background: #2f855a; }
-          .btn-save:hover { background: #276749; }
-          .meta-box { background: #f7fafc; padding: 16px 20px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 24px; font-size: 14px; overflow: hidden; }
-          .meta-box img { max-width: 220px; max-height: 260px; object-fit: cover; border-radius: 8px; float: right; margin: 0 0 12px 20px; }
-          .tabs { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; gap: 8px; }
-          .tab-btn { background: none; border: none; padding: 10px 18px; font-size: 15px; font-weight: 600; color: #718096; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
-          .tab-btn.active { color: #1a365d; border-bottom-color: #2c5282; }
-          .tab-content { display: none; font-family: Georgia, serif; font-size: 16px; }
-          .tab-content.active { display: block; }
-          .editor-toolbar { display: flex; gap: 6px; flex-wrap: wrap; background: #edf2f7; padding: 8px; border-radius: 6px 6px 0 0; border: 1px solid #cbd5e0; border-bottom: none; }
-          .editor-toolbar button { background: white; border: 1px solid #cbd5e0; border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
-          .editor-area { min-height: 240px; border: 1px solid #cbd5e0; border-radius: 0 0 6px 6px; padding: 14px; font-family: Georgia, serif; font-size: 15px; line-height: 1.6; outline: none; background: #fff; }
-          .editor-section { margin-bottom: 24px; }
-          #status-msg { font-weight: 600; color: #2f855a; margin-left: 10px; }
-          @media print { .top-bar, .tabs, #edit-mode { display: none !important; } .tab-content { display: block !important; margin-bottom: 30px; } }
-        </style>
-      </head>
-      <body>
-        <div class="top-bar">
-          <button class="btn" id="btn-toggle-edit" onclick="toggleEdit()">✏️ Редагувати біографію та документи</button>
-          <button class="btn btn-outline" onclick="window.print()">🖨️ Друк / PDF</button>
-          <span id="status-msg"></span>
-        </div>
-
-        <h1>${p.name}</h1>
-
-        <div class="meta-box">
-          ${p.photo ? `<img src="${p.photo}" alt="${p.name}">` : ""}
-          <strong>Дати життя:</strong> ${p.birthYear || "?"} — ${p.deathYear || "?"}<br>
-          <strong>Місце народження / проживання:</strong> ${p.birthPlace || "не вказано"}<br>
-          <strong>Батько:</strong> ${father} &nbsp;|&nbsp; <strong>Мати:</strong> ${mother}<br>
-          <strong>Чоловік / Дружина:</strong> ${spouse}
-        </div>
-
-        <!-- РЕЖИМ ПЕРЕГЛЯДУ -->
-        <div id="view-mode">
-          <div class="tabs">
-            <button class="tab-btn active" id="tab-btn-bio" onclick="switchTab('bio')">📖 Збірна біографія</button>
-            <button class="tab-btn" id="tab-btn-docs" onclick="switchTab('docs')">📜 Архівні документи та розшифровки</button>
-          </div>
-          <div id="tab-bio" class="tab-content active">${bioHtml}</div>
-          <div id="tab-docs" class="tab-content">${docsHtml || "<p>Архівні документи ще не додано.</p>"}</div>
-        </div>
-
-        <!-- РЕЖИМ РЕДАГУВАННЯ -->
-        <div id="edit-mode" style="display:none;">
-          <div class="editor-section">
-            <h3>📖 Збірна біографія</h3>
-            <div class="editor-toolbar">
-              <button type="button" onclick="fmt('bold')"><b>Ж</b></button>
-              <button type="button" onclick="fmt('italic')"><i>К</i></button>
-              <button type="button" onclick="fmt('formatBlock', 'H3')">Заголовок</button>
-              <button type="button" onclick="fmt('insertUnorderedList')">• Список</button>
-            </div>
-            <div id="ed-bio" class="editor-area" contenteditable="true">${p.fullBio || ""}</div>
-          </div>
-
-          <div class="editor-section">
-            <h3>📜 Архівні документи та розшифровки</h3>
-            <div class="editor-toolbar">
-              <button type="button" onclick="fmt('bold')"><b>Ж</b></button>
-              <button type="button" onclick="fmt('italic')"><i>К</i></button>
-              <button type="button" onclick="fmt('formatBlock', 'H3')">Заголовок</button>
-              <button type="button" onclick="fmt('insertUnorderedList')">• Список</button>
-            </div>
-            <div id="ed-docs" class="editor-area" contenteditable="true">${docsHtml}</div>
-          </div>
-
-          <div style="display:flex; gap:10px;">
-            <button class="btn btn-save" onclick="saveDossier()">💾 Зберегти в Google Диск</button>
-            <button class="btn btn-outline" onclick="toggleEdit()">Скасувати</button>
-          </div>
-        </div>
-
-        <script>
-          const API_URL = "${API_URL}";
-          const PASSWORD = "${savedPassword}";
-          let personObj = ${safePersonJson};
-
-          function switchTab(tab) {
-            document.getElementById("tab-btn-bio").classList.toggle("active", tab === "bio");
-            document.getElementById("tab-btn-docs").classList.toggle("active", tab === "docs");
-            document.getElementById("tab-bio").classList.toggle("active", tab === "bio");
-            document.getElementById("tab-docs").classList.toggle("active", tab === "docs");
-          }
-
-          function toggleEdit() {
-            const view = document.getElementById("view-mode");
-            const edit = document.getElementById("edit-mode");
-            const isEditing = edit.style.display === "block";
-            edit.style.display = isEditing ? "none" : "block";
-            view.style.display = isEditing ? "block" : "none";
-            document.getElementById("btn-toggle-edit").style.display = isEditing ? "inline-block" : "none";
-          }
-
-          function fmt(cmd, val = null) {
-            document.execCommand(cmd, false, val);
-          }
-
-          async function saveDossier() {
-            const newBio = document.getElementById("ed-bio").innerHTML;
-            const newDocs = document.getElementById("ed-docs").innerHTML;
-            personObj.fullBio = newBio;
-            personObj.documents = newDocs;
-
-            const status = document.getElementById("status-msg");
-            status.style.color = "#2c5282";
-            status.innerText = "Збереження...";
-
-            try {
-              const res = await fetch(API_URL, {
-                method: "POST",
-                body: JSON.stringify({ action: "save", password: PASSWORD, person: personObj })
-              });
-              const json = await res.json();
-              if (json.status === "ok") {
-                document.getElementById("tab-bio").innerHTML = newBio || "<p>Збірна біографія ще не заповнена.</p>";
-                document.getElementById("tab-docs").innerHTML = newDocs || "<p>Архівні документи ще не додано.</p>";
-                toggleEdit();
-                status.style.color = "#2f855a";
-                status.innerText = "✅ Збережено!";
-                setTimeout(() => { status.innerText = ""; }, 3000);
-                if (window.opener && !window.opener.closed) {
-                  window.opener.login(true);
+    async function login(silent = false) {
+        const pass = $("password-input").value.trim();
+        if (!pass) return;
+        showLoader(true);
+        try {
+            const res = await fetch(API_URL, {method: "POST", body: JSON.stringify({action: "get", password: pass})});
+            const json = await res.json();
+            if (json.status === "ok") {
+                savedPassword = pass;
+                localStorage.setItem("stoyko_family_pass", pass);
+                familyData = json.data.map(p => ({
+                    ...p,
+                    birthYear: formatDateStr(p.birthYear),
+                    deathYear: formatDateStr(p.deathYear)
+                }));
+                $("login-screen").style.display = "none";
+                renderTree();
+            } else {
+                localStorage.removeItem("stoyko_family_pass");
+                if (!silent) {
+                    const err = $("login-error");
+                    err.innerText = json.message || "Невірний пароль";
+                    err.style.display = "block";
                 }
-              } else {
-                alert("Помилка збереження: " + (json.message || ""));
-              }
-            } catch (e) {
-              alert("Помилка з'єднання з Google Диском.");
             }
-          }
-        <\/script>
-      </body>
-      </html>
-    `);
-    newWin.document.close();
-  }
-
-  function populateSelects(excludeId = null) {
-    const fSel = document.getElementById("f-father");
-    const mSel = document.getElementById("f-mother");
-    const sSel = document.getElementById("f-spouse");
-    fSel.innerHTML = '<option value="">— Не вказано —</option>';
-    mSel.innerHTML = '<option value="">— Не вказано —</option>';
-    sSel.innerHTML = '<option value="">— Не вказано —</option>';
-
-    familyData.forEach(p => {
-      if (String(p.id) === String(excludeId)) return;
-      const opt = `<option value="${p.id}">${p.name} (${p.birthYear || "?"})</option>`;
-      if (p.gender === "M") fSel.innerHTML += opt;
-      if (p.gender === "F") mSel.innerHTML += opt;
-      sSel.innerHTML += opt;
-    });
-  }
-
-  function openModal(person = null, presetParent = null, presetSpouse = null) {
-    populateSelects(person ? person.id : null);
-    document.getElementById("modal-title").innerText = person ? "Редагувати картку" : (presetSpouse ? "Додати чоловіка / дружину" : "Додати родича");
-    document.getElementById("f-id").value = person ? person.id : Date.now().toString();
-    document.getElementById("f-name").value = person ? person.name : "";
-    document.getElementById("f-birth").value = person ? person.birthYear : "";
-    document.getElementById("f-death").value = person ? person.deathYear : "";
-
-    let defaultGender = "M";
-    if (person) defaultGender = person.gender;
-    else if (presetSpouse) defaultGender = presetSpouse.gender === "M" ? "F" : "M";
-    document.getElementById("f-gender").value = defaultGender;
-
-    document.getElementById("f-place").value = person ? person.birthPlace : "";
-    document.getElementById("f-father").value = person ? person.fatherId : (presetParent?.gender === "M" ? presetParent.id : "");
-    document.getElementById("f-mother").value = person ? person.motherId : (presetParent?.gender === "F" ? presetParent.id : "");
-    document.getElementById("f-spouse").value = person ? person.spouseId : (presetSpouse ? presetSpouse.id : "");
-
-    const photoVal = person ? person.photo : "";
-    document.getElementById("f-photo").value = photoVal;
-    document.getElementById("f-photo-file").value = "";
-    const prev = document.getElementById("f-photo-preview");
-    const clearBtn = document.getElementById("btn-clear-photo");
-    if (photoVal) {
-      prev.src = photoVal;
-      prev.style.display = "block";
-      clearBtn.style.display = "inline-block";
-    } else {
-      prev.style.display = "none";
-      clearBtn.style.display = "none";
-    }
-
-    document.getElementById("f-short").value = person ? person.shortBio : "";
-    document.getElementById("f-full").value = person ? person.fullBio : "";
-    document.getElementById("f-docs").value = person ? (person.documents || "") : "";
-    document.getElementById("btn-delete").style.display = person ? "block" : "none";
-    document.getElementById("edit-modal").classList.add("active");
-  }
-
-  function closeModal() {
-    document.getElementById("edit-modal").classList.remove("active");
-  }
-
-  function editCurrentPerson() {
-    if (currentPerson) openModal(currentPerson);
-  }
-
-  function addChildToCurrent() {
-    if (currentPerson) openModal(null, currentPerson, null);
-  }
-
-  function addSpouseToCurrent() {
-    if (currentPerson) openModal(null, null, currentPerson);
-  }
-
-  // Стиснення завантаженого зображення перед збереженням в Google Таблицю
-  function handlePhotoUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const img = new Image();
-      img.onload = function() {
-        const canvas = document.createElement("canvas");
-        const MAX_SIZE = 320;
-        let w = img.width;
-        let h = img.height;
-        if (w > h && w > MAX_SIZE) {
-          h = Math.round(h * MAX_SIZE / w);
-          w = MAX_SIZE;
-        } else if (h > MAX_SIZE) {
-          w = Math.round(w * MAX_SIZE / h);
-          h = MAX_SIZE;
+        } catch (e) {
+            alert("Помилка з'єднання з Google Диском.");
         }
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
-        document.getElementById("f-photo").value = dataUrl;
-        const prev = document.getElementById("f-photo-preview");
-        prev.src = dataUrl;
-        prev.style.display = "block";
-        document.getElementById("btn-clear-photo").style.display = "inline-block";
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
+        showLoader(false);
+    }
 
-  function clearPhoto() {
-    document.getElementById("f-photo").value = "";
-    document.getElementById("f-photo-file").value = "";
-    document.getElementById("f-photo-preview").style.display = "none";
-    document.getElementById("btn-clear-photo").style.display = "none";
-  }
+    function logout() {
+        localStorage.removeItem("stoyko_family_pass");
+        location.reload();
+    }
 
-  async function savePerson() {
-    const name = document.getElementById("f-name").value.trim();
-    if (!name) return alert("Введіть ім'я людини!");
-
-    // Додаємо апостроф перед датою вигляду 10.10.1991, щоб Google Таблиця зберігала її як текст, а не об'єкт Date
-    let rawBirth = document.getElementById("f-birth").value.trim();
-    let rawDeath = document.getElementById("f-death").value.trim();
-    if (/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(rawBirth)) rawBirth = "'" + rawBirth;
-    if (/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(rawDeath)) rawDeath = "'" + rawDeath;
-
-    const person = {
-      id: document.getElementById("f-id").value,
-      name: name,
-      birthYear: rawBirth,
-      deathYear: rawDeath,
-      gender: document.getElementById("f-gender").value,
-      birthPlace: document.getElementById("f-place").value.trim(),
-      fatherId: document.getElementById("f-father").value,
-      motherId: document.getElementById("f-mother").value,
-      spouseId: document.getElementById("f-spouse").value,
-      photo: document.getElementById("f-photo").value.trim(),
-      shortBio: document.getElementById("f-short").value.trim(),
-      fullBio: document.getElementById("f-full").value.trim(),
-      documents: document.getElementById("f-docs").value.trim()
-    };
-
-    showLoader(true);
-    try {
-      await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "save", password: savedPassword, person })
-      });
-
-      // Якщо вказано чоловіка/дружину, оновлюємо взаємний зв'язок у картці партнера
-      if (person.spouseId) {
-        const partner = familyData.find(x => String(x.id) === String(person.spouseId));
-        if (partner && String(partner.spouseId) !== String(person.id)) {
-          const updatedPartner = { ...partner, spouseId: person.id };
-          if (/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(updatedPartner.birthYear)) updatedPartner.birthYear = "'" + updatedPartner.birthYear;
-          if (/^\d{1,2}\.\d{1,2}\.\d{2,4}$/.test(updatedPartner.deathYear)) updatedPartner.deathYear = "'" + updatedPartner.deathYear;
-          await fetch(API_URL, {
-            method: "POST",
-            body: JSON.stringify({ action: "save", password: savedPassword, person: updatedPartner })
-          });
+    function computeGenerationLevels(people) {
+        const levels = {}, byId = {};
+        people.forEach(p => {
+            byId[String(p.id)] = p;
+        });
+        people.forEach(p => {
+            const y = extractYearNum(p.birthYear);
+            levels[p.id] = y ? Math.floor((y - 1850) / 25) : 0;
+        });
+        for (let iter = 0; iter < 15; iter++) {
+            let changed = false;
+            people.forEach(p => {
+                [p.fatherId, p.motherId].forEach(pid => {
+                    if (pid && levels[pid] !== undefined && levels[p.id] <= levels[pid]) {
+                        levels[p.id] = levels[pid] + 1;
+                        changed = true;
+                    }
+                });
+                if (p.spouseId && levels[p.spouseId] !== undefined) {
+                    const maxL = Math.max(levels[p.id], levels[p.spouseId]);
+                    if (levels[p.id] !== maxL || levels[p.spouseId] !== maxL) {
+                        levels[p.id] = maxL;
+                        levels[p.spouseId] = maxL;
+                        changed = true;
+                    }
+                }
+            });
+            people.forEach(p => {
+                [p.fatherId, p.motherId].forEach(pid => {
+                    if (pid && levels[pid] !== undefined && levels[p.id] - levels[pid] > 1 && byId[pid] && !byId[pid].fatherId && !byId[pid].motherId) {
+                        levels[pid] = levels[p.id] - 1;
+                        changed = true;
+                    }
+                });
+            });
+            if (!changed) break;
         }
-      }
-
-      closeModal();
-      closeSidebar();
-      await login(true);
-    } catch (e) {
-      alert("Помилка при збереженні!");
+        return levels;
     }
-    showLoader(false);
-  }
 
-  async function deletePerson() {
-    if (!confirm("Точно видалити цю людину з дерева?")) return;
-    const id = document.getElementById("f-id").value;
-    showLoader(true);
-    try {
-      await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify({ action: "delete", password: savedPassword, id })
-      });
-      closeModal();
-      closeSidebar();
-      await login(true);
-    } catch (e) {
-      alert("Помилка при видаленні!");
+    function renderTree() {
+        const nodes = new vis.DataSet(), edges = new vis.DataSet(), spousePairs = new Set();
+        const levels = computeGenerationLevels(familyData);
+        let maxLabelLen = 18;
+        familyData.forEach(p => {
+            if (p.name && p.name.length > maxLabelLen) maxLabelLen = p.name.length;
+        });
+        const spacing = Math.max(240, maxLabelLen * 9 + 60);
+
+        familyData.forEach(p => {
+            nodes.add({
+                id: p.id, label: `${p.name}\n(${p.birthYear || "?"} – ${p.deathYear || "?"})`, level: levels[p.id] || 0,
+                shape: "box", margin: {top: 10, bottom: 10, left: 14, right: 14},
+                color: {
+                    background: p.gender === "F" ? "#fff5f7" : "#ebf8ff",
+                    border: p.gender === "F" ? "#d53f8c" : "#3182ce",
+                    highlight: {background: "#fefcbf", border: "#d69e2e"}
+                },
+                font: {size: 14, color: "#1a202c", face: "sans-serif"}
+            });
+            if (p.fatherId) edges.add({from: p.fatherId, to: p.id, arrows: "to", color: {color: "#4a5568"}});
+            if (p.motherId) edges.add({from: p.motherId, to: p.id, arrows: "to", color: {color: "#d53f8c"}});
+            if (p.spouseId) {
+                const key = [String(p.id), String(p.spouseId)].sort().join("-");
+                if (!spousePairs.has(key)) {
+                    spousePairs.add(key);
+                    edges.add({
+                        from: p.id,
+                        to: p.spouseId,
+                        dashes: true,
+                        color: {color: "#38a169"},
+                        label: "шлюб",
+                        font: {size: 11, align: "top", background: "#edf2f7"}
+                    });
+                }
+            }
+        });
+
+        network = new vis.Network($("network"), {nodes, edges}, {
+            layout: {
+                hierarchical: {
+                    enabled: true,
+                    direction: "DU",
+                    sortMethod: "directed",
+                    levelSeparation: 140,
+                    nodeSpacing: spacing,
+                    treeSpacing: spacing + 40,
+                    blockShifting: true,
+                    edgeMinimization: true,
+                    parentCentralization: true
+                }
+            },
+            physics: false, interaction: {hover: true, navigationButtons: false}
+        });
+        network.on("click", params => {
+            if (params.nodes.length > 0) {
+                const person = familyData.find(x => String(x.id) === String(params.nodes[0]));
+                if (person) openSidebar(person);
+            } else closeSidebar();
+        });
     }
-    showLoader(false);
-  }
 
-  function searchPerson(query) {
-    if (!query) return;
-    const found = familyData.find(p => p.name.toLowerCase().includes(query.toLowerCase()));
-    if (found && network) {
-      network.selectNodes([found.id]);
-      network.focus(found.id, { scale: 1.1, animation: true });
-      openSidebar(found);
+    function fitTree() {
+        if (network) network.fit({animation: {duration: 400, easingFunction: "easeInOutQuad"}});
     }
-  }
 
-  function showLoader(show) {
-    document.getElementById("loader").style.display = show ? "flex" : "none";
-  }
+    function openSidebar(p) {
+        currentPerson = p;
+        $("sb-name").innerText = p.name;
+        $("sb-meta").innerHTML = `<strong>Дати життя:</strong> ${esc(p.birthYear || "?")} — ${esc(p.deathYear || "?")}<br><strong>Місце:</strong> ${esc(p.birthPlace || "не вказано")}`;
+        $("sb-short-bio").innerText = p.shortBio || "Короткий опис ще не додано.";
+        const img = $("sb-photo");
+        if (p.photo) {
+            img.src = p.photo;
+            img.style.display = "block";
+        } else img.style.display = "none";
+        $("sidebar").classList.add("active");
+    }
+
+    function closeSidebar() {
+        $("sidebar").classList.remove("active");
+    }
+
+    // Досьє: біографія та документи — це Google Docs у папці людини на Диску.
+    // "00 Біографія" -> вкладка біографії; решта документів ("01 ...", "02 ...") -> вертикальні вкладки.
+    function openFullBioWindow() {
+        if (!currentPerson) return;
+        const p = currentPerson;
+        const nameOf = id => familyData.find(x => String(x.id) === String(id))?.name || "невідомо";
+        const cfgJson = JSON.stringify({
+            api: API_URL,
+            pass: savedPassword,
+            id: String(p.id),
+            name: p.name
+        }).replace(/</g, "\\u003c");
+        const w = window.open("", "_blank");
+        w.document.write(`<!DOCTYPE html>
+<html lang="uk"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(p.name)} — Досьє</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;padding:20px;color:#1a202c;background:#fff}
+h1{color:#1a365d;margin:0 0 12px;font-size:24px}
+.meta{background:#f7fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;font-size:14px;line-height:1.7;margin-bottom:16px;overflow:hidden}
+.meta img{max-width:140px;max-height:170px;object-fit:cover;border-radius:8px;float:right;margin-left:16px}
+.tabs{display:flex;gap:8px;border-bottom:2px solid #e2e8f0;margin-bottom:14px}
+.tab{background:none;border:none;padding:10px 18px;font-size:15px;font-weight:600;color:#718096;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.active{color:#1a365d;border-bottom-color:#2c5282}
+.panel{display:none}.panel.active{display:block}
+.btn{display:inline-block;background:#2c5282;color:#fff;border:1px solid #2c5282;padding:7px 14px;border-radius:7px;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.outline{background:#fff;color:#2c5282}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap}
+.bar b{color:#2c5282}
+iframe{width:100%;height:calc(100vh - 290px);min-height:360px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.docs-grid{display:grid;grid-template-columns:260px 1fr;gap:16px}
+.doc-list{display:flex;flex-direction:column;gap:6px}
+.doc-item{text-align:left;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:14px;cursor:pointer;color:#2d3748}
+.doc-item:hover{background:#ebf8ff}
+.doc-item.active{background:#ebf8ff;border-color:#2c5282;color:#1a365d;font-weight:600}
+.empty{color:#718096;font-size:14px;padding:12px 0}
+@media(max-width:720px){.docs-grid{grid-template-columns:1fr}iframe{height:60vh}}
+@media print{.tabs,.bar,.doc-list{display:none}}
+</style></head><body>
+<h1>${esc(p.name)}</h1>
+<div class="meta">
+${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ""}
+<b>Дати життя:</b> ${esc(p.birthYear || "?")} — ${esc(p.deathYear || "?")}<br>
+<b>Місце:</b> ${esc(p.birthPlace || "не вказано")}<br>
+<b>Батько:</b> ${esc(nameOf(p.fatherId))} &nbsp;|&nbsp; <b>Мати:</b> ${esc(nameOf(p.motherId))}<br>
+<b>Чоловік / Дружина:</b> ${esc(p.spouseId ? nameOf(p.spouseId) : "не вказано")}
+</div>
+<div class="tabs">
+<button class="tab active" id="t-bio" onclick="show('bio')">📖 Збірна біографія</button>
+<button class="tab" id="t-docs" onclick="show('docs')">📜 Архівні документи</button>
+<a class="btn outline" id="folder" style="margin-left:auto;align-self:center;display:none" target="_blank" rel="noopener">📁 Папка на Диску</a>
+</div>
+<div class="panel active" id="p-bio"><div class="empty" id="bio-msg">Завантаження…</div></div>
+<div class="panel" id="p-docs"><div class="empty" id="docs-msg">Завантаження…</div></div>
+<script>
+const CFG = ${cfgJson};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clean = t => t.replace(/^\\d+\\s*[.\\-–]?\\s*/, "");
+function show(tab) {
+  ["bio","docs"].forEach(t => { $("t-"+t).classList.toggle("active", t===tab); $("p-"+t).classList.toggle("active", t===tab); });
+}
+async function call(body) {
+  const r = await fetch(CFG.api, { method: "POST", body: JSON.stringify(Object.assign({ password: CFG.pass }, body)) });
+  return r.json();
+}
+async function loadInto(frame, d) {
+  frame.srcdoc = "<p style='font-family:sans-serif;color:#718096'>Завантаження…</p>";
+  try {
+    const j = await call({ action: "doc", id: CFG.id, docId: d.docId });
+    frame.srcdoc = j.status === "ok" ? j.html : "<p>" + esc(j.message || "Помилка") + "</p>";
+  } catch (e) { frame.srcdoc = "<p>Помилка з'єднання</p>"; }
+}
+function mkFrame() { const f = document.createElement("iframe"); f.setAttribute("sandbox", ""); return f; }
+function bar(d) {
+  return '<div class="bar"><b>' + esc(clean(d.title)) + '</b><a class="btn" target="_blank" rel="noopener" href="' + esc(d.url) + '">✏️ Редагувати в Google Docs</a></div>';
+}
+(async () => {
+  let j;
+  try { j = await call({ action: "dossier", id: CFG.id, name: CFG.name }); }
+  catch (e) { $("bio-msg").textContent = "Помилка з'єднання з Google Диском."; return; }
+  if (j.status !== "ok") { $("bio-msg").textContent = j.message || "Помилка"; return; }
+  if (j.folderUrl) { $("folder").href = j.folderUrl; $("folder").style.display = "inline-block"; }
+  const bio = j.docs.find(d => /^00(\\D|$)/.test(d.title));
+  const docs = j.docs.filter(d => d !== bio);
+  if (bio) {
+    $("p-bio").innerHTML = bar(bio);
+    const f = mkFrame(); $("p-bio").appendChild(f); loadInto(f, bio);
+  } else $("bio-msg").textContent = "Додайте в папку на Диску документ «00 Біографія».";
+  if (!docs.length) { $("docs-msg").textContent = "Документів ще немає. Створіть Google Doc у папці людини (наприклад, «01 Опис справи»)."; return; }
+  $("p-docs").innerHTML = '<div class="docs-grid"><div class="doc-list" id="list"></div><div id="viewer"></div></div>';
+  const frame = mkFrame();
+  docs.forEach((d, i) => {
+    const b = document.createElement("button");
+    b.className = "doc-item"; b.textContent = clean(d.title);
+    b.onclick = () => {
+      document.querySelectorAll(".doc-item").forEach(x => x.classList.toggle("active", x === b));
+      $("viewer").innerHTML = bar(d); $("viewer").appendChild(frame); loadInto(frame, d);
+    };
+    $("list").appendChild(b);
+    if (i === 0) b.click();
+  });
+})();
+<\/script></body></html>`);
+        w.document.close();
+    }
+
+    function populateSelects(excludeId = null) {
+        const def = '<option value="">— Не вказано —</option>';
+        $("f-father").innerHTML = def;
+        $("f-mother").innerHTML = def;
+        $("f-spouse").innerHTML = def;
+        familyData.forEach(p => {
+            if (String(p.id) === String(excludeId)) return;
+            const opt = `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.birthYear || "?")})</option>`;
+            if (p.gender === "M") $("f-father").innerHTML += opt;
+            if (p.gender === "F") $("f-mother").innerHTML += opt;
+            $("f-spouse").innerHTML += opt;
+        });
+    }
+
+    function openModal(person = null, presetParent = null, presetSpouse = null) {
+        populateSelects(person ? person.id : null);
+        $("modal-title").innerText = person ? "Редагувати картку" : (presetSpouse ? "Додати чоловіка / дружину" : "Додати родича");
+        $("f-id").value = person ? person.id : Date.now().toString();
+        $("f-name").value = person ? person.name : "";
+        $("f-birth").value = person ? person.birthYear : "";
+        $("f-death").value = person ? person.deathYear : "";
+        let g = "M";
+        if (person) g = person.gender; else if (presetSpouse) g = presetSpouse.gender === "M" ? "F" : "M";
+        $("f-gender").value = g;
+        $("f-place").value = person ? person.birthPlace : "";
+        $("f-father").value = person ? person.fatherId : (presetParent?.gender === "M" ? presetParent.id : "");
+        $("f-mother").value = person ? person.motherId : (presetParent?.gender === "F" ? presetParent.id : "");
+        $("f-spouse").value = person ? person.spouseId : (presetSpouse ? presetSpouse.id : "");
+        const photoVal = person ? person.photo : "";
+        $("f-photo").value = photoVal;
+        $("f-photo-file").value = "";
+        const prev = $("f-photo-preview"), clearBtn = $("btn-clear-photo");
+        if (photoVal) {
+            prev.src = photoVal;
+            prev.style.display = "block";
+            clearBtn.style.display = "inline-block";
+        } else {
+            prev.style.display = "none";
+            clearBtn.style.display = "none";
+        }
+        $("f-short").value = person ? person.shortBio : "";
+        $("btn-delete").style.display = person ? "block" : "none";
+        $("edit-modal").classList.add("active");
+    }
+
+    function closeModal() {
+        $("edit-modal").classList.remove("active");
+    }
+
+    function editCurrentPerson() {
+        if (currentPerson) openModal(currentPerson);
+    }
+
+    function addChildToCurrent() {
+        if (currentPerson) openModal(null, currentPerson, null);
+    }
+
+    function addSpouseToCurrent() {
+        if (currentPerson) openModal(null, null, currentPerson);
+    }
+
+    // Стиснення фото перед відправкою (на сервері воно зберігається файлом у Google Диск)
+    function handlePhotoUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            const img = new Image();
+            img.onload = () => {
+                const MAX = 1000;
+                let w = img.width, h = img.height;
+                if (w > h && w > MAX) {
+                    h = Math.round(h * MAX / w);
+                    w = MAX;
+                } else if (h > MAX) {
+                    w = Math.round(w * MAX / h);
+                    h = MAX;
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+                $("f-photo").value = dataUrl;
+                $("f-photo-preview").src = dataUrl;
+                $("f-photo-preview").style.display = "block";
+                $("btn-clear-photo").style.display = "inline-block";
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearPhoto() {
+        $("f-photo").value = "";
+        $("f-photo-file").value = "";
+        $("f-photo-preview").style.display = "none";
+        $("btn-clear-photo").style.display = "none";
+    }
+
+    // Апостроф перед датою 10.10.1991, щоб Google Таблиця зберігала її як текст
+    const textDate = v => DATE_RE.test(v) ? "'" + v : v;
+
+    async function savePerson() {
+        const name = $("f-name").value.trim();
+        if (!name) return alert("Введіть ім'я людини!");
+        const person = {
+            id: $("f-id").value, name,
+            birthYear: textDate($("f-birth").value.trim()),
+            deathYear: textDate($("f-death").value.trim()),
+            gender: $("f-gender").value, birthPlace: $("f-place").value.trim(),
+            fatherId: $("f-father").value, motherId: $("f-mother").value, spouseId: $("f-spouse").value,
+            photo: $("f-photo").value.trim(), shortBio: $("f-short").value.trim()
+        };
+        showLoader(true);
+        try {
+            await fetch(API_URL, {
+                method: "POST",
+                body: JSON.stringify({action: "save", password: savedPassword, person})
+            });
+            if (person.spouseId) {
+                const partner = familyData.find(x => String(x.id) === String(person.spouseId));
+                if (partner && String(partner.spouseId) !== String(person.id)) {
+                    const up = {
+                        ...partner,
+                        spouseId: person.id,
+                        birthYear: textDate(partner.birthYear),
+                        deathYear: textDate(partner.deathYear)
+                    };
+                    await fetch(API_URL, {
+                        method: "POST",
+                        body: JSON.stringify({action: "save", password: savedPassword, person: up})
+                    });
+                }
+            }
+            closeModal();
+            closeSidebar();
+            await login(true);
+        } catch (e) {
+            alert("Помилка при збереженні!");
+        }
+        showLoader(false);
+    }
+
+    async function deletePerson() {
+        if (!confirm("Точно видалити цю людину з дерева?")) return;
+        const id = $("f-id").value;
+        showLoader(true);
+        try {
+            await fetch(API_URL, {
+                method: "POST",
+                body: JSON.stringify({action: "delete", password: savedPassword, id})
+            });
+            closeModal();
+            closeSidebar();
+            await login(true);
+        } catch (e) {
+            alert("Помилка при видаленні!");
+        }
+        showLoader(false);
+    }
+
+    function searchPerson(query) {
+        if (!query) return;
+        const found = familyData.find(p => p.name.toLowerCase().includes(query.toLowerCase()));
+        if (found && network) {
+            network.selectNodes([found.id]);
+            network.focus(found.id, {scale: 1.1, animation: true});
+            openSidebar(found);
+        }
+    }
+
+    function showLoader(show) {
+        $("loader").style.display = show ? "flex" : "none";
+    }
 </script>
 </body>
 </html>
