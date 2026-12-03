@@ -592,6 +592,7 @@
         F: {accent: "#d53f8c", soft: "#fff5f7", ink: "#b83280"}
     };
     let edgesDS = null, cardInfo = {}, kin = {byId: {}, kids: {}}, focusSet = null;
+    let pinnedId = null; // картка, чиї зв'язки закріплені кліком
     const imgCache = {};
 
     function getImage(url) {
@@ -762,6 +763,7 @@
     }
 
     function setFocus(id) {
+        if (!network || !edgesDS) return;
         focusSet = id == null ? null : lineageOf(id);
         edgesDS.update(edgesDS.get().map(e => ({
             id: e.id,
@@ -777,6 +779,7 @@
         const nodes = new vis.DataSet(), spousePairs = new Set();
         edgesDS = new vis.DataSet();
         focusSet = null;
+        pinnedId = null;
         const levels = computeGenerationLevels(familyData);
         const mctx = document.createElement("canvas").getContext("2d");
         cardInfo = {};
@@ -835,8 +838,13 @@
                 if (person) openSidebar(person);
             } else closeSidebar();
         });
-        network.on("hoverNode", e => setFocus(e.node));
-        network.on("blurNode", () => setFocus(null));
+        // Наведення показує зв'язки тимчасово, лише поки нічого не закріплено кліком
+        network.on("hoverNode", e => {
+            if (pinnedId == null) setFocus(e.node);
+        });
+        network.on("blurNode", () => {
+            if (pinnedId == null) setFocus(null);
+        });
     }
 
     // Якщо бічна панель закриває вибрану картку — зсуваємо дерево вліво
@@ -881,12 +889,17 @@
         img.src = p.photo || "";
         img.style.display = "none";
         $("sidebar").classList.add("active");
+        // Клік (або пошук) закріплює підсвітку зв'язків цієї людини
+        pinnedId = p.id;
+        setFocus(p.id);
         if (pan) keepNodeVisible(p.id);
     }
 
     function closeSidebar() {
         $("sidebar").classList.remove("active");
         if (network) network.unselectAll();
+        pinnedId = null;
+        setFocus(null);
     }
 
     // ---------- Досьє ----------
