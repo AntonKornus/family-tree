@@ -827,6 +827,19 @@
             cursor: pointer
         }
 
+        .map-miss.on {
+            background: #c6f6d5;
+            border-color: #68d391;
+            font-weight: 600
+        }
+
+        .map-check, .map-alts {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 4px
+        }
+
         .map-picking {
             background: #fefcbf;
             border-radius: 6px;
@@ -2704,8 +2717,14 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
     });
 
     // ---------- Карта ----------
-    // Місця шукаємо через OpenStreetMap (Nominatim) і запам'ятовуємо координати в браузері
-    const GEO_KEY = "family_tree_geo_v1";
+    // Місця шукаємо через OpenStreetMap (Nominatim) і запам'ятовуємо координати в браузері.
+    // Запис: {ll: [lat, lon], alts?: [{ll, label}] — кілька однойменних місць, picked/manual — вибрано людиною,
+    //         near — вибрано автоматично за сусідніми місцями з того ж району}
+    const GEO_KEY = "family_tree_geo_v2";
+    try {
+        localStorage.removeItem("family_tree_geo_v1"); // стара версія іноді брала не те однойменне село
+    } catch (e) {
+    }
     let geoCache = {};
     try {
         geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || "{}");
@@ -2718,6 +2737,14 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         }
     };
     let map = null, mapLayer = null, mapMarkers = {}, geoBusy = false, pickPlace = null;
+    const geoLL = k => geoCache[k] ? geoCache[k].ll : null;
+    const needsCheck = e => e && e.alts && !e.manual && !e.picked && !e.near;
+
+    function distKm(a, b) {
+        const r = x => x * Math.PI / 180, dLat = r(b[0] - a[0]), dLon = r(b[1] - a[1]);
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLon / 2) ** 2;
+        return 12742 * Math.asin(Math.sqrt(h));
+    }
 
     function loadLeaflet() {
         if (window.L) return Promise.resolve();
@@ -2736,8 +2763,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 
     const placeKey = s => String(s || "").trim().replace(/\s+/g, " ");
 
-    // «с. Хрінівка, Іллінецький р-н» -> варіанти запиту до карти
-    function placeQueries(place) {
+    // «с. Хрінівка, Іллінецький р-н, Вінницька обл.» -> {full, name, raion, oblast}
+    function cleanPlace(place) {
         // (\b у JavaScript не працює з кирилицею, тому межі слів задаємо явно)
         const full = place
             .replace(/(^|[\s,])(с\.|м\.|смт\.?|сел\.|х\.)\s*/gi, "$1")
@@ -2745,24 +2772,69 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             .replace(/(^|,)\s*Україна\s*(?=,|$)/gi, "$1")
             .replace(/р-н/gi, "район").replace(/обл\./gi, "область")
             .replace(/\s*,[\s,]*/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "");
-        const first = full.split(",")[0].trim();
-        return [...new Set([full, first].filter(Boolean))];
+        const parts = full.split(", ");
+        return {
+            full, name: parts[0],
+            raion: parts.find(x => /район/i.test(x)) || "",
+            oblast: parts.find(x => /область/i.test(x)) || ""
+        };
     }
 
+    function placeQueries(place) {
+        const {full, name, oblast} = cleanPlace(place);
+        return [...new Set([full, oblast && name + ", " + oblast, name].filter(Boolean))];
+    }
+
+    // Коротко, де саме цей варіант: «Роменський район» тощо
+    function placeLabel(displayName) {
+        const parts = displayName.split(", ");
+        return parts.find(x => /район/i.test(x)) || parts.slice(1, 3).join(", ");
+    }
+
+    // Усі населені пункти з такою назвою (у вказаній області, якщо її вказано)
     async function geocode(place) {
+        const {oblast} = cleanPlace(place);
+        const oblStem = oblast ? oblast.split(" ")[0].toLowerCase() : "";
         for (const q of placeQueries(place)) {
             for (const cc of ["&countrycodes=ua", ""]) {
-                const url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=uk" + cc + "&q=" + encodeURIComponent(q);
+                if (!cc && oblStem) continue; // вказано область — за межами України не шукаємо
+                const url = "https://nominatim.openstreetmap.org/search?format=json&limit=10&accept-language=uk" + cc + "&q=" + encodeURIComponent(q);
                 await new Promise(r => setTimeout(r, 1100)); // правила Nominatim: не частіше 1 запиту на секунду
+                let j;
                 try {
-                    const j = await (await fetch(url)).json();
-                    if (j[0]) return [+j[0].lat, +j[0].lon];
+                    j = await (await fetch(url)).json();
                 } catch (e) {
                     return undefined; // мережа — спробуємо наступного разу
                 }
+                const found = [];
+                j.filter(r => r.class === "place" || r.class === "boundary")
+                    .filter(r => !oblStem || r.display_name.toLowerCase().includes(oblStem))
+                    .forEach(r => {
+                        const ll = [+r.lat, +r.lon];
+                        if (!found.some(f => distKm(f.ll, ll) < 3)) found.push({ll, label: placeLabel(r.display_name)});
+                    });
+                if (found.length) return found;
             }
         }
-        return null;
+        return [];
+    }
+
+    // Кілька однойменних сіл: беремо найближче до інших місць родини з того самого району
+    function resolveByNeighbours() {
+        const keys = Object.keys(geoCache);
+        keys.forEach(k => {
+            const e = geoCache[k];
+            if (!e || !e.alts || e.manual || e.picked) return;
+            const raion = cleanPlace(k).raion.toLowerCase();
+            if (!raion) return;
+            const anchors = keys.filter(o => o !== k && geoCache[o] && cleanPlace(o).raion.toLowerCase() === raion &&
+                (!geoCache[o].alts || geoCache[o].manual || geoCache[o].picked)).map(o => geoCache[o].ll);
+            if (!anchors.length) return;
+            const c = [anchors.reduce((s, a) => s + a[0], 0) / anchors.length, anchors.reduce((s, a) => s + a[1], 0) / anchors.length];
+            const best = e.alts.reduce((b, a) => distKm(a.ll, c) < distKm(b.ll, c) ? a : b);
+            e.ll = best.ll;
+            e.near = true;
+        });
     }
 
     function mapPlaces() {
@@ -2792,7 +2864,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             }).addTo(map);
             map.on("click", e => {
                 if (!pickPlace) return;
-                geoCache[pickPlace] = [e.latlng.lat, e.latlng.lng];
+                geoCache[pickPlace] = {...(geoCache[pickPlace] || {}), ll: [e.latlng.lat, e.latlng.lng], manual: true};
                 saveGeo();
                 pickPlace = null;
                 $("map").classList.remove("picking");
@@ -2811,7 +2883,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         mapMarkers = {};
         const places = mapPlaces(), pts = [];
         Object.entries(places).forEach(([k, people]) => {
-            const ll = geoCache[k];
+            const ll = geoLL(k), entry = geoCache[k];
             if (!ll) return;
             pts.push(ll);
             const m = L.circleMarker(ll, {
@@ -2820,6 +2892,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             }).addTo(mapLayer);
             m.bindPopup(`<div class="map-pop"><b>${esc(k)}</b>${people.sort(byBirth).map(p =>
                 `<button class="map-person" data-open="${esc(p.id)}">${miniAvatar(p)}<span>${esc(p.name)}<small>${esc(lifeDatesLong(p))}</small></span></button>`).join("")}
+                ${entry.alts ? `<div class="map-alts">Є кілька місць із такою назвою:${entry.alts.map((a, i) =>
+                    `<button class="map-miss ${distKm(a.ll, ll) < 1 ? "on" : ""}" data-alt="${i}" data-key="${esc(k)}">📍 ${esc(a.label)}</button>`).join("")}</div>` : ""}
                 <button class="link-btn map-move" data-move="${esc(k)}">Позначка не там? Вказати вручну</button></div>`);
             m.bindTooltip(`${k} · ${people.length}`);
             m.placeKey = k;
@@ -2827,7 +2901,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         });
         // Переїзди: місце батька/матері -> місце дитини
         familyData.forEach(c => [getP(c.fatherId), getP(c.motherId)].forEach(par => {
-            const a = par && geoCache[placeKey(par.birthPlace)], b = geoCache[placeKey(c.birthPlace)];
+            const a = par && geoLL(placeKey(par.birthPlace)), b = geoLL(placeKey(c.birthPlace));
             if (a && b && (a[0] !== b[0] || a[1] !== b[1]))
                 L.polyline([a, b], {color: "#d69e2e", weight: 2, dashArray: "6 5", opacity: .8}).addTo(mapLayer);
         }));
@@ -2839,6 +2913,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
     function mapPanel() {
         const places = mapPlaces(), keys = Object.keys(places);
         const missing = keys.filter(k => geoCache[k] === null);
+        const check = keys.filter(k => needsCheck(geoCache[k]));
         const pending = keys.filter(k => geoCache[k] === undefined);
         const noPlace = familyData.filter(p => !placeKey(p.birthPlace)).length;
         $("map-panel").innerHTML = `<b>Місця родини</b>
@@ -2847,6 +2922,9 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             Жовті пунктири — переїзди від батьків до дітей.</div>
             ${pending.length ? `<div class="view-hint">⏳ Шукаю на карті: ще ${pending.length}…</div>` : ""}
             ${pickPlace ? `<div class="map-picking">Клікніть на карті, де знаходиться «${esc(pickPlace)}» · <button class="link-btn" data-cancel>скасувати</button></div>` : ""}
+            ${check.length ? `<div class="view-hint">⚠️ Перевірте — знайдено кілька однойменних місць:</div>
+            ${check.map(k => `<div class="map-check"><b>${esc(k)}</b>${geoCache[k].alts.map((a, i) =>
+                `<button class="map-miss ${distKm(a.ll, geoCache[k].ll) < 1 ? "on" : ""}" data-alt="${i}" data-key="${esc(k)}">📍 ${esc(a.label)}</button>`).join("")}</div>`).join("")}` : ""}
             ${missing.length ? `<div class="view-hint">Не знайдено автоматично — вкажіть вручну:</div>
             ${missing.map(k => `<button class="map-miss" data-move="${esc(k)}">📍 ${esc(k)} <small>(${places[k].length})</small></button>`).join("")}` : ""}`;
     }
@@ -2856,9 +2934,10 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         geoBusy = true;
         for (const k of Object.keys(mapPlaces())) {
             if (geoCache[k] !== undefined) continue;
-            const ll = await geocode(k);
-            if (ll === undefined) break;
-            geoCache[k] = ll;
+            const found = await geocode(k);
+            if (found === undefined) break;
+            geoCache[k] = found.length ? {ll: found[0].ll, ...(found.length > 1 ? {alts: found} : {})} : null;
+            resolveByNeighbours();
             saveGeo();
             if (currentView === "map") drawMap(false);
         }
@@ -2867,6 +2946,17 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
     }
 
     $("view-map").addEventListener("click", e => {
+        const alt = e.target.closest("[data-alt]");
+        if (alt) {
+            const entry = geoCache[alt.dataset.key], a = entry?.alts?.[+alt.dataset.alt];
+            if (a) {
+                Object.assign(entry, {ll: a.ll, picked: true});
+                saveGeo();
+                drawMap(false);
+                map.setView(a.ll, Math.max(map.getZoom(), 9));
+            }
+            return;
+        }
         const mv = e.target.closest("[data-move]");
         if (mv) {
             pickPlace = mv.dataset.move;
