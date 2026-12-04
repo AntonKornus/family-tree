@@ -2077,13 +2077,19 @@ iframe{display:block;width:100%;height:120px;border:none}
 .doc-item:hover{background:#ebf8ff}
 .doc-item.active{background:#ebf8ff;border-color:#2c5282;color:#1a365d;font-weight:600}
 .empty{color:#718096;font-size:14px;padding:12px 0}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.ph-card{margin:0;background:#fff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.ph-card a{display:block;background:#f7fafc}
+.ph-card img{display:block;width:100%;height:200px;object-fit:contain;cursor:zoom-in}
+.ph-card figcaption{padding:10px 12px;font-size:14px;line-height:1.45;color:#2d3748;border-top:1px solid #edf2f7}
+.ph-card figcaption.none{color:#a0aec0;font-style:italic}
 @media(max-width:720px){.docs-grid{grid-template-columns:1fr}.doc-list{position:static}.paper{padding-top:16px}}
 dialog.ac{border:none;border-radius:12px;padding:0;width:min(640px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
 dialog.ac::backdrop{background:rgba(26,54,93,.45)}
 dialog.ac form{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 dialog.ac h2{margin:0;color:#1a365d;font-size:19px}
 dialog.ac label{font-size:13px;color:#4a5568;display:flex;flex-direction:column;gap:4px}
-dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-radius:7px;padding:8px 10px;font:14px/1.45 inherit}
+dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-radius:7px;padding:8px 10px;font-family:inherit;font-size:14px;line-height:1.45}
 .ac-drop{border:2px dashed #cbd5e0;border-radius:9px;padding:22px;text-align:center;color:#718096;font-size:14px;cursor:pointer}
 .ac-drop.over{border-color:#2c5282;background:#ebf8ff}
 .ac-drop img{max-width:100%;max-height:260px;border-radius:6px;display:block;margin:0 auto}
@@ -2126,9 +2132,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 <h2>Додати фото</h2>
 <div class="ac-drop" id="ac-drop">Натисніть, щоб вибрати фото, або перетягніть його сюди</div>
 <input type="file" id="ac-file" accept="image/*" hidden>
-<label>Опис фото — хто, де, коли
+<label>Підпис до фото — хто, де, коли
 <textarea id="ac-caption" rows="3" placeholder="Напр.: з дружиною і синами, Глинськ, приблизно 1965 р."></textarea></label>
-<label>Ваше ім'я<input type="text" id="ac-author-p" placeholder="Хто додає" required></label>
 <div class="ac-row"><span class="ac-msg" id="ac-msg-p"></span>
 <button type="button" class="btn outline" data-close>Скасувати</button>
 <button type="submit" class="btn" id="ac-save-p">Зберегти</button></div>
@@ -2150,7 +2155,6 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 </div>
 <div class="ac-editor" id="ac-editor" contenteditable="true" data-ph="Спогади, історії, уточнення дат і місць…"></div>
 <div class="ac-hint">Текст, вставлений з Word чи сайтів, очищається від чужого оформлення.</div>
-<label>Ваше ім'я<input type="text" id="ac-author-t" placeholder="Хто додає" required></label>
 <div class="ac-row"><span class="ac-msg" id="ac-msg-t"></span>
 <button type="button" class="btn outline" data-close>Скасувати</button>
 <button type="submit" class="btn" id="ac-save-t">Зберегти</button></div>
@@ -2211,6 +2215,11 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 
         $("t-bio").onclick = () => show("bio");
         $("t-docs").onclick = () => show("docs");
+        // Після додавання фото сторінка перезавантажується одразу на вкладці документів
+        try {
+            if (sessionStorage.getItem("dossier_tab") === "docs") show("docs");
+            sessionStorage.removeItem("dossier_tab");
+        } catch (e) {}
 
         // Друкуємо сам документ (без вкладок і кнопок) з шапкою про людину
         function printActive() {
@@ -2299,16 +2308,15 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         }
 
         // ---------- Додати фото / текст ----------
-        // Сервер дописує їх у кінець документа «00 Біографія» (розділ «Доповнення від родини»)
-        const AUTHOR_KEY = "family_tree_author";
-        const getAuthor = () => { try { return localStorage.getItem(AUTHOR_KEY) || ""; } catch (e) { return ""; } };
-        const setAuthor = v => { try { localStorage.setItem(AUTHOR_KEY, v); } catch (e) {} };
+        // Текст сервер дописує в кінець «00 Біографія» (розділ «Доповнення від родини»),
+        // фото — у теку «Фото» людини; воно показується у вкладці «Архівні документи».
         let photoData = null, photoName = "";
 
         document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
         // Після збереження перемальовуємо досьє, щоб підтягнути оновлений документ
-        function refresh() {
+        function refresh(tab) {
+            try { sessionStorage.setItem("dossier_tab", tab); } catch (e) {}
             location.reload();
         }
 
@@ -2353,14 +2361,12 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             $("ac-caption").value = "";
             $("ac-msg-p").textContent = "";
             drop.textContent = "Натисніть, щоб вибрати фото, або перетягніть його сюди";
-            $("ac-author-p").value = getAuthor();
             $("dlg-photo").showModal();
         };
 
         $("add-text").onclick = () => {
             $("ac-editor").innerHTML = "";
             $("ac-msg-t").textContent = "";
-            $("ac-author-t").value = getAuthor();
             $("dlg-text").showModal();
             $("ac-editor").focus();
         };
@@ -2473,7 +2479,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
                 const j = await call(body);
                 if (j.status !== "ok") throw new Error(j.message || "Помилка");
                 $(kind === "p" ? "dlg-photo" : "dlg-text").close();
-                refresh();
+                refresh(kind === "p" ? "docs" : "bio");
             } catch (e) {
                 msg.className = "ac-msg";
                 msg.textContent = "Не вдалося зберегти: " + e.message;
@@ -2484,19 +2490,36 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         $("form-photo").onsubmit = e => {
             e.preventDefault();
             if (!photoData) { $("ac-msg-p").textContent = "Виберіть фото."; return; }
-            const author = $("ac-author-p").value.trim();
-            setAuthor(author);
             send("p", {action: "addPhoto", id: CFG.id, image: photoData, fileName: photoName,
-                caption: $("ac-caption").value.trim(), author});
+                caption: $("ac-caption").value.trim()});
         };
 
         $("form-text").onsubmit = e => {
             e.preventDefault();
             if (!$("ac-editor").textContent.trim()) { $("ac-msg-t").textContent = "Напишіть текст."; return; }
-            const author = $("ac-author-t").value.trim();
-            setAuthor(author);
-            send("t", {action: "addText", id: CFG.id, html: $("ac-editor").innerHTML, author});
+            send("t", {action: "addText", id: CFG.id, html: $("ac-editor").innerHTML});
         };
+
+        const photosReq = call({action: "photos", id: CFG.id})
+            .then(r => r.status === "ok" ? r.photos || [] : []).catch(() => []);
+
+        function photoGallery(photos) {
+            const box = document.createElement("div");
+            box.className = "ph-grid";
+            photos.forEach(ph => {
+                const fig = document.createElement("figure");
+                fig.className = "ph-card";
+                fig.innerHTML = '<a target="_blank" rel="noopener" title="Відкрити оригінал"><img loading="lazy" alt=""></a>' +
+                    "<figcaption></figcaption>";
+                fig.querySelector("a").href = ph.url;
+                fig.querySelector("img").src = ph.thumb;
+                fig.querySelector("img").alt = ph.caption || "";
+                fig.querySelector("figcaption").textContent = ph.caption || "Без підпису";
+                if (!ph.caption) fig.querySelector("figcaption").classList.add("none");
+                box.appendChild(fig);
+            });
+            return box;
+        }
 
         (async () => {
             let j;
@@ -2517,7 +2540,10 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             }
             const bio = j.docs.find(d => /^00(\D|$)/.test(d.title));
             const docs = j.docs.filter(d => d !== bio);
-            $("t-docs").textContent = "📜 Архівні документи" + (docs.length ? " (" + docs.length + ")" : "");
+            const photos = await photosReq;
+            if (stale()) return;
+            const total = docs.length + photos.length;
+            $("t-docs").textContent = "📜 Архівні документи" + (total ? " (" + total + ")" : "");
             if (bio) {
                 $("p-bio").innerHTML = "";
                 $("edit-bio").href = bio.url;
@@ -2526,8 +2552,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
                 $("p-bio").appendChild(paper(f));
                 loadInto(f, bio, true);
             } else $("bio-msg").textContent = "Додайте в папку на Диску документ «00 Біографія».";
-            if (!docs.length) {
-                $("docs-msg").textContent = "Документів ще немає. Створіть Google Doc у папці людини (наприклад, «01 Опис справи»).";
+            if (!total) {
+                $("docs-msg").textContent = "Документів ще немає. Додайте фото кнопкою «Додати фото» або створіть Google Doc у папці людини (наприклад, «01 Опис справи»).";
                 return;
             }
             $("p-docs").innerHTML = '<div class="docs-grid"><div class="doc-list" id="list"></div><div id="viewer"></div></div>';
@@ -2545,6 +2571,18 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
                 $("list").appendChild(b);
                 if (i === 0) b.click();
             });
+            if (photos.length) {
+                const b = document.createElement("button");
+                b.className = "doc-item";
+                b.textContent = "🖼 Фотографії (" + photos.length + ")";
+                b.onclick = () => {
+                    document.querySelectorAll(".doc-item").forEach(x => x.classList.toggle("active", x === b));
+                    $("viewer").innerHTML = "";
+                    $("viewer").appendChild(photoGallery(photos));
+                };
+                $("list").appendChild(b);
+                if (!docs.length) b.click();
+            }
         })();
     }
 
