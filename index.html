@@ -2083,6 +2083,19 @@ iframe{display:block;width:100%;height:120px;border:none}
 .ph-card img{display:block;width:100%;height:200px;object-fit:contain;cursor:zoom-in}
 .ph-card figcaption{padding:10px 12px;font-size:14px;line-height:1.45;color:#2d3748;border-top:1px solid #edf2f7}
 .ph-card figcaption.none{color:#a0aec0;font-style:italic}
+.lb{position:fixed;inset:0;z-index:1000;background:rgba(10,20,35,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:56px 64px 20px}
+.lb.open{display:flex}
+.lb img{max-width:100%;max-height:calc(100vh - 170px);object-fit:contain;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.5);background:#1a202c}
+.lb-cap{color:#f7fafc;font-size:15px;line-height:1.5;max-width:800px;text-align:center;margin-top:14px}
+.lb-count{color:#a0aec0;font-size:13px;margin-top:4px}
+.lb button{position:absolute;background:rgba(255,255,255,.12);color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:22px;cursor:pointer;line-height:44px;padding:0}
+.lb button:hover{background:rgba(255,255,255,.25)}
+.lb-close{top:12px;right:12px}
+.lb-prev{left:12px;top:50%;transform:translateY(-50%)}
+.lb-next{right:12px;top:50%;transform:translateY(-50%)}
+.lb-dl{top:12px;right:64px;font-size:18px!important}
+@media(max-width:720px){.lb{padding:56px 8px 16px}.lb-prev,.lb-next{top:auto;bottom:12px;transform:none}}
+@media print{.lb{display:none!important}}
 @media(max-width:720px){.docs-grid{grid-template-columns:1fr}.doc-list{position:static}.paper{padding-top:16px}}
 dialog.ac{border:none;border-radius:12px;padding:0;width:min(640px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
 dialog.ac::backdrop{background:rgba(26,54,93,.45)}
@@ -2127,6 +2140,15 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 </div>
 <div class="panel active" id="p-bio"><div class="empty" id="bio-msg">Завантаження…</div></div>
 <div class="panel" id="p-docs"><div class="empty" id="docs-msg">Завантаження…</div></div>
+</div>
+<div class="lb" id="lb">
+<button class="lb-close" id="lb-close" title="Закрити (Esc)">✕</button>
+<button class="lb-dl" id="lb-dl" title="Завантажити фото">⤓</button>
+<button class="lb-prev" id="lb-prev" title="Попереднє (←)">‹</button>
+<img id="lb-img" alt="">
+<div class="lb-cap" id="lb-cap"></div>
+<div class="lb-count" id="lb-count"></div>
+<button class="lb-next" id="lb-next" title="Наступне (→)">›</button>
 </div>
 <dialog class="ac" id="dlg-photo"><form id="form-photo">
 <h2>Додати фото</h2>
@@ -2503,15 +2525,56 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         const photosReq = call({action: "photos", id: CFG.id})
             .then(r => r.status === "ok" ? r.photos || [] : []).catch(() => []);
 
+        // Перегляд фото на самому сайті (родичі не мають доступу до Google Диска)
+        let lbList = [], lbIdx = 0;
+        const big = ph => ph.thumb.replace(/&sz=w\d+/, "&sz=w2000");
+        function lbShow(i) {
+            lbIdx = (i + lbList.length) % lbList.length;
+            const ph = lbList[lbIdx];
+            $("lb-img").src = big(ph);
+            $("lb-img").alt = ph.caption || "";
+            $("lb-cap").textContent = ph.caption || "";
+            $("lb-count").textContent = lbList.length > 1 ? (lbIdx + 1) + " з " + lbList.length : "";
+            $("lb-prev").style.display = $("lb-next").style.display = lbList.length > 1 ? "" : "none";
+        }
+        function lbOpen(list, i) {
+            lbList = list;
+            lbShow(i);
+            $("lb").classList.add("open");
+        }
+        const lbClose = () => { $("lb").classList.remove("open"); $("lb-img").src = ""; };
+        $("lb-close").onclick = lbClose;
+        $("lb-prev").onclick = e => { e.stopPropagation(); lbShow(lbIdx - 1); };
+        $("lb-next").onclick = e => { e.stopPropagation(); lbShow(lbIdx + 1); };
+        $("lb-dl").onclick = e => {
+            e.stopPropagation();
+            window.open("https://drive.google.com/uc?export=download&id=" + encodeURIComponent(lbList[lbIdx].id), "_blank");
+        };
+        $("lb").onclick = e => { if (e.target.id === "lb") lbClose(); };
+        document.addEventListener("keydown", e => {
+            if (!$("lb").classList.contains("open")) return;
+            if (e.key === "Escape") { e.stopImmediatePropagation(); lbClose(); }
+            else if (e.key === "ArrowLeft") lbShow(lbIdx - 1);
+            else if (e.key === "ArrowRight") lbShow(lbIdx + 1);
+        }, true);
+        // Гортання пальцем на телефоні
+        let touchX = null;
+        $("lb").addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, {passive: true});
+        $("lb").addEventListener("touchend", e => {
+            if (touchX === null) return;
+            const dx = e.changedTouches[0].clientX - touchX;
+            if (Math.abs(dx) > 50 && lbList.length > 1) lbShow(lbIdx + (dx < 0 ? 1 : -1));
+            touchX = null;
+        });
+
         function photoGallery(photos) {
             const box = document.createElement("div");
             box.className = "ph-grid";
-            photos.forEach(ph => {
+            photos.forEach((ph, i) => {
                 const fig = document.createElement("figure");
                 fig.className = "ph-card";
-                fig.innerHTML = '<a target="_blank" rel="noopener" title="Відкрити оригінал"><img loading="lazy" alt=""></a>' +
-                    "<figcaption></figcaption>";
-                fig.querySelector("a").href = ph.url;
+                fig.innerHTML = '<a href="#" title="Переглянути"><img loading="lazy" alt=""></a><figcaption></figcaption>';
+                fig.querySelector("a").onclick = e => { e.preventDefault(); lbOpen(photos, i); };
                 fig.querySelector("img").src = ph.thumb;
                 fig.querySelector("img").alt = ph.caption || "";
                 fig.querySelector("figcaption").textContent = ph.caption || "Без підпису";
