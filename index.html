@@ -339,6 +339,545 @@
             display: none
         }
 
+        /* ---------- Режими, пошук, родина ---------- */
+        .views {
+            display: flex;
+            background: #edf2f7;
+            border-radius: 9px;
+            padding: 3px;
+            gap: 2px
+        }
+
+        .views button {
+            background: none;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+            cursor: pointer
+        }
+
+        .views button.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .12)
+        }
+
+        .search-wrap {
+            position: relative
+        }
+
+        .search-wrap .search-input {
+            width: 240px
+        }
+
+        .pick-list {
+            list-style: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            width: 340px;
+            max-height: 60vh;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, .15);
+            z-index: 40;
+            display: none;
+            padding: 4px
+        }
+
+        .pick-list.open {
+            display: block
+        }
+
+        .pick-list.static {
+            position: static;
+            width: 100%;
+            max-height: 340px;
+            box-shadow: none;
+            min-height: 60px
+        }
+
+        .pick-list li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 8px;
+            border-radius: 7px;
+            cursor: pointer
+        }
+
+        .pick-list li.active, .pick-list li:hover {
+            background: #ebf8ff
+        }
+
+        .pick-list li.empty {
+            color: #a0aec0;
+            cursor: default;
+            background: none
+        }
+
+        .mini-av {
+            width: 28px;
+            height: 28px;
+            flex: none;
+            border-radius: 50%;
+            border: 2px solid #3182ce;
+            object-fit: cover;
+            object-position: 50% 25%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700
+        }
+
+        .pr-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0
+        }
+
+        .pr-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1a202c
+        }
+
+        .pr-sub {
+            font-size: 12px;
+            color: #718096
+        }
+
+        .me-modal {
+            max-width: 480px
+        }
+
+        .view-hint {
+            font-size: 13px;
+            color: #718096;
+            line-height: 1.5
+        }
+
+        .sb-relation {
+            background: #faf5ff;
+            border: 1px solid #e9d8fd;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 13px;
+            line-height: 1.5
+        }
+
+        .sb-relation.muted {
+            background: #f7fafc;
+            border-color: var(--border);
+            color: #4a5568
+        }
+
+        .rel-main {
+            font-size: 15px;
+            font-weight: 700;
+            color: #553c9a
+        }
+
+        .rel-detail {
+            color: #4a5568
+        }
+
+        .rel-foot {
+            margin-top: 4px;
+            font-size: 12px;
+            color: #718096
+        }
+
+        .rel-foot .link-btn, .sb-relation .link-btn {
+            font-size: 13px
+        }
+
+        .sb-family {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .fam-k {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: #718096;
+            font-weight: 600;
+            margin-bottom: 4px
+        }
+
+        .fam-v {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px
+        }
+
+        .rel-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 3px 10px 3px 3px;
+            font-size: 13px;
+            color: #2d3748;
+            cursor: pointer;
+            text-align: left
+        }
+
+        .rel-chip:hover {
+            border-color: var(--primary);
+            background: #ebf8ff
+        }
+
+        .rel-chip .mini-av {
+            width: 24px;
+            height: 24px;
+            font-size: 10px
+        }
+
+        .view {
+            position: absolute;
+            inset: 0;
+            display: none;
+            background: var(--bg);
+            overflow: auto;
+            z-index: 5
+        }
+
+        .view.active {
+            display: block
+        }
+
+        [data-pid].dim {
+            opacity: .3
+        }
+
+        /* Прогалини */
+        .gaps-wrap {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px 20px 60px
+        }
+
+        .gaps-wrap h2 {
+            color: #1a365d;
+            margin-bottom: 4px
+        }
+
+        .gaps-progress {
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            margin: 12px 0 4px;
+            overflow: hidden
+        }
+
+        .gaps-progress div {
+            height: 100%;
+            background: #38a169
+        }
+
+        .gap-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 14px 0
+        }
+
+        .chip {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 5px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #4a5568
+        }
+
+        .chip.on {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff
+        }
+
+        .gap-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .gap-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            cursor: pointer
+        }
+
+        .gap-row:hover, .gap-row.current {
+            border-color: var(--primary)
+        }
+
+        .gap-tags {
+            margin-left: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            justify-content: flex-end
+        }
+
+        .gap-tag {
+            background: #fffaf0;
+            border: 1px solid #fbd38d;
+            color: #9c4221;
+            border-radius: 12px;
+            padding: 1px 8px;
+            font-size: 12px;
+            white-space: nowrap
+        }
+
+        .gap-tag.hl {
+            background: #feebc8;
+            font-weight: 600
+        }
+
+        .gap-edit {
+            padding: 4px 8px
+        }
+
+        /* Хронологія */
+        .tl {
+            position: relative;
+            min-height: 100%;
+            background: #fff
+        }
+
+        .tl-head {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: #fff;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .tl-tick {
+            position: absolute;
+            top: 6px;
+            font-size: 11px;
+            color: #718096;
+            transform: translateX(-50%)
+        }
+
+        .tl-ev-label {
+            position: absolute;
+            font-size: 11px;
+            color: #9c4221;
+            white-space: nowrap;
+            font-weight: 600
+        }
+
+        .tl-body {
+            position: relative;
+            padding: 6px 0 30px
+        }
+
+        .tl-grid {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: #edf2f7;
+            font-size: 0
+        }
+
+        .tl-ev {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            background: rgba(237, 137, 54, .13);
+            border-left: 1px solid rgba(237, 137, 54, .4)
+        }
+
+        .tl-row {
+            position: relative;
+            height: 30px;
+            cursor: pointer
+        }
+
+        .tl-row:hover {
+            background: rgba(66, 153, 225, .07)
+        }
+
+        .tl-row.current {
+            background: rgba(66, 153, 225, .14)
+        }
+
+        .tl-label {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            width: 220px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 8px;
+            background: rgba(255, 255, 255, .92);
+            font-size: 12.5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .tl-label span {
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .tl-label .mini-av {
+            width: 22px;
+            height: 22px;
+            font-size: 9px;
+            border-width: 1.5px
+        }
+
+        .tl-bar {
+            position: absolute;
+            top: 7px;
+            height: 16px;
+            border-radius: 8px;
+            background: var(--c);
+            opacity: .85
+        }
+
+        .tl-bar span {
+            position: absolute;
+            left: 6px;
+            top: 0;
+            font-size: 10.5px;
+            line-height: 16px;
+            color: #fff;
+            font-weight: 600;
+            white-space: nowrap
+        }
+
+        .tl-bar.alive {
+            border-radius: 8px 0 0 8px
+        }
+
+        .tl-bar.unknown {
+            background: linear-gradient(90deg, var(--c) 60%, transparent)
+        }
+
+        .tl-note {
+            padding: 0 16px 20px
+        }
+
+        /* Карта */
+        #view-map {
+            overflow: hidden
+        }
+
+        #map {
+            position: absolute;
+            inset: 0
+        }
+
+        #map.picking {
+            cursor: crosshair
+        }
+
+        .map-panel {
+            position: absolute;
+            left: 12px;
+            bottom: 24px;
+            z-index: 500;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+            padding: 12px 14px;
+            max-width: 320px;
+            max-height: 50%;
+            overflow-y: auto;
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px
+        }
+
+        .map-miss {
+            text-align: left;
+            background: #fffaf0;
+            border: 1px solid #fbd38d;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer
+        }
+
+        .map-picking {
+            background: #fefcbf;
+            border-radius: 6px;
+            padding: 6px 8px
+        }
+
+        .map-pop {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 200px
+        }
+
+        .map-person {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            text-align: left;
+            padding: 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px
+        }
+
+        .map-person:hover {
+            background: #ebf8ff
+        }
+
+        .map-person small {
+            display: block;
+            color: #718096
+        }
+
+        .map-move {
+            font-size: 12px;
+            margin-top: 4px;
+            align-self: flex-start
+        }
+
+        @media (max-width: 900px) {
+            .views button {
+                padding: 6px 8px
+            }
+
+            .search-wrap .search-input {
+                width: 160px
+            }
+        }
+
         #loader {
             position: fixed;
             inset: 0;
@@ -368,10 +907,18 @@
 
 <header>
     <h1>🌳 Генеалогічне Дерево</h1>
+    <nav class="views" id="views">
+        <button data-view="tree" class="active">🌳 Дерево</button>
+        <button data-view="timeline">📅 Хронологія</button>
+        <button data-view="map">🗺 Карта</button>
+        <button data-view="gaps">🔍 Прогалини</button>
+    </nav>
     <div class="controls">
-        <input type="text" class="search-input" id="search" placeholder="Пошук за ім'ям..."
-               oninput="searchPerson(this.value)"/>
-        <button class="btn btn-outline" onclick="fitTree()">🎯 Відцентрувати</button>
+        <div class="search-wrap">
+            <input type="text" class="search-input" id="search" placeholder="Пошук за ім'ям…" autocomplete="off"/>
+            <ul class="pick-list" id="search-list"></ul>
+        </div>
+        <button class="btn btn-outline" id="btn-fit" onclick="fitTree()">🎯 Відцентрувати</button>
         <button class="btn" onclick="openModal()">+ Додати людину</button>
         <button class="btn btn-outline" onclick="logout()">Вийти</button>
     </div>
@@ -379,6 +926,9 @@
 
 <div id="main-container">
     <div id="network"></div>
+    <div class="view" id="view-timeline"></div>
+    <div class="view" id="view-map"></div>
+    <div class="view" id="view-gaps"></div>
     <aside id="sidebar">
         <button class="close-btn" onclick="closeSidebar()" title="Закрити (Esc)">&times;</button>
         <div class="sb-head">
@@ -391,6 +941,8 @@
         <img id="sb-photo" class="person-photo" src="" alt="" style="display:none" title="Зменшити"
              onclick="this.style.display='none'"/>
         <div class="person-short-bio" id="sb-short-bio"></div>
+        <div id="sb-relation"></div>
+        <div id="sb-family" class="sb-family"></div>
         <div class="card-actions">
             <button class="btn" onclick="openFullBioWindow()">📄 Відкрити досьє у новому вікні</button>
             <button class="btn btn-outline" id="btn-add-parent" onclick="addParentToCurrent()">👪 + Додати батька / матір</button>
@@ -399,6 +951,23 @@
             <button class="btn btn-outline" onclick="editCurrentPerson()">✏️ Редагувати картку</button>
         </div>
     </aside>
+</div>
+
+<div class="modal-backdrop" id="me-modal" onclick="if(event.target===this) closeMePicker()">
+    <div class="modal me-modal">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Хто ви в дереві?</h3>
+            <button class="close-btn" onclick="closeMePicker()" title="Закрити (Esc)">&times;</button>
+        </div>
+        <p class="view-hint">Тоді в картці кожної людини буде видно, ким вона вам доводиться. Вибір запам'ятовується
+            лише в цьому браузері.</p>
+        <input type="text" class="search-input" id="me-search" placeholder="Почніть вводити своє ім'я…" autocomplete="off"/>
+        <ul class="pick-list static" id="me-list"></ul>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <span class="view-hint" id="me-current"></span>
+            <button class="btn btn-outline" id="me-clear" onclick="setMe(null)">Мене немає в дереві</button>
+        </div>
+    </div>
 </div>
 
 <div class="modal-backdrop" id="edit-modal" onclick="if(event.target===this) closeModal()">
@@ -464,6 +1033,7 @@
 <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyoqcaXYES0_GB4Ezmm9t4bsgpDztDxDteSVk14toqeXN94atWbQHohO3jls2ArHnVUpQ/exec";
     let familyData = [], network = null, currentPerson = null;
+    let reopenAfterLoad = null; // кого показати після перезавантаження даних (напр. щойно збережену людину)
     let savedPassword = localStorage.getItem("stoyko_family_pass") || "";
 
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -503,7 +1073,8 @@
 
     document.addEventListener("keydown", e => {
         if (e.key !== "Escape") return;
-        if ($("edit-modal").classList.contains("active")) closeModal(); else closeSidebar();
+        if ($("me-modal").classList.contains("active")) closeMePicker();
+        else if ($("edit-modal").classList.contains("active")) closeModal(); else closeSidebar();
     });
 
     async function login(silent = false) {
@@ -521,8 +1092,23 @@
                     birthYear: formatDateStr(p.birthYear),
                     deathYear: formatDateStr(p.deathYear)
                 }));
+                const qs = new URLSearchParams(location.search);
+                const dossierId = qs.get("dossier");
+                if (dossierId) {
+                    const dp = getP(dossierId);
+                    if (dp) {
+                        writeDossier(window, dp); // сторінка цілком стає досьє
+                        return;
+                    }
+                }
                 $("login-screen").style.display = "none";
                 renderTree();
+                refreshView();
+                // ?person=ID — відкрити дерево на цій людині
+                const pid = qs.get("person") || reopenAfterLoad;
+                reopenAfterLoad = null;
+                if (pid && getP(pid)) setTimeout(() => focusPerson(pid), 50);
+                else if (dossierId || qs.get("person")) history.replaceState(null, "", location.pathname);
             } else {
                 localStorage.removeItem("stoyko_family_pass");
                 if (!silent) {
@@ -772,6 +1358,7 @@
             }
         })));
         network.redraw();
+        onFocusChanged();
     }
 
     function renderTree() {
@@ -890,7 +1477,11 @@
         const img = $("sb-photo");
         img.src = p.photo || "";
         img.style.display = "none";
+        $("sb-relation").innerHTML = relationHtml(p);
+        $("sb-family").innerHTML = familyHtml(p);
         $("sidebar").classList.add("active");
+        // Адреса сторінки веде на цю людину — її можна скопіювати й надіслати
+        history.replaceState(null, "", "?person=" + encodeURIComponent(p.id));
         // Клік (або пошук) закріплює підсвітку зв'язків цієї людини
         pinnedId = p.id;
         setFocus(p.id);
@@ -901,23 +1492,20 @@
         $("sidebar").classList.remove("active");
         if (network) network.unselectAll();
         pinnedId = null;
+        currentPerson = null;
         setFocus(null);
+        if (location.search) history.replaceState(null, "", location.pathname);
     }
 
     // ---------- Досьє ----------
     // Біографія та документи — це Google Docs у папці людини на Диску.
     // "00 Біографія" -> вкладка біографії; решта документів ("01 ...", "02 ...") -> вертикальні вкладки.
-    function openFullBioWindow() {
-        if (!currentPerson) return;
-        const w = window.open("", "_blank");
-        if (w) writeDossier(w, currentPerson);
-    }
+    // Досьє має власну адресу: index.html?dossier=ID — її можна оновити, зберегти в закладки чи надіслати родичу
+    const dossierUrl = id => location.pathname + "?dossier=" + encodeURIComponent(id);
 
-    // Викликається з вікна досьє: перехід до досьє родича в тій самій вкладці
-    window.showDossier = (w, id) => {
-        const p = familyData.find(x => String(x.id) === String(id));
-        if (p) setTimeout(() => writeDossier(w, p), 0);
-    };
+    function openFullBioWindow() {
+        if (currentPerson) window.open(dossierUrl(currentPerson.id), "_blank");
+    }
 
     function writeDossier(w, p) {
         const find = id => id ? familyData.find(x => String(x.id) === String(id)) : null;
@@ -963,6 +1551,8 @@ img.avatar{cursor:zoom-in}
 img.avatar.zoom{width:280px;height:auto;border-radius:12px;cursor:zoom-out}
 h1{color:#1a365d;margin:0 0 4px;font-size:28px;line-height:1.25}
 .sub{color:#4a5568;font-size:15px}
+.to-tree{margin-left:auto;align-self:flex-start}
+@media print{.to-tree{display:none}}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:22px}
 .fact{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.5}
 .k{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#718096;font-weight:600;margin-bottom:2px}
@@ -1014,7 +1604,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 .btn:disabled{opacity:.55;cursor:default}
 @media print{.tabs,.bar,.doc-list{display:none!important}body{background:#fff}.paper{border:none;padding:0}}
 </style></head><body><div class="wrap">
-<div class="hero">${avatar}<div><h1>${esc(p.name)}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div></div>
+<div class="hero">${avatar}<div><h1>${esc(p.name)}</h1>${sub ? `<div class="sub">${sub}</div>` : ""}</div>
+<a class="btn outline to-tree" href="?person=${encodeURIComponent(p.id)}">🌳 Показати в дереві</a></div>
 <div class="facts">${facts.map(([k, v]) => `<div class="fact"><span class="k">${k}</span>${v}</div>`).join("")}</div>
 <div class="tabs">
 <button class="tab active" id="t-bio">📖 Збірна біографія</button>
@@ -1142,9 +1733,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             const a = e.target.closest("a.rel");
             if (!a) return;
             e.preventDefault();
-            const tree = window.opener;
-            if (tree && !tree.closed && tree.showDossier) tree.showDossier(window, a.dataset.id);
-            else alert("Вікно з деревом закрите. Відкрийте досьє з дерева ще раз.");
+            location.href = "?dossier=" + encodeURIComponent(a.dataset.id);
         });
 
         async function call(body) {
@@ -1219,9 +1808,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 
         // Після збереження перемальовуємо досьє, щоб підтягнути оновлений документ
         function refresh() {
-            const tree = window.opener;
-            if (tree && !tree.closed && tree.showDossier) tree.showDossier(window, CFG.id);
-            else alert("Збережено. Відкрийте досьє з дерева ще раз, щоб побачити зміни.");
+            location.reload();
         }
 
         function resizeImage(file, max) {
@@ -1632,6 +2219,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             }
             closeModal();
             closeSidebar();
+            reopenAfterLoad = person.id;
             await login(true);
         } catch (e) {
             alert("Помилка при збереженні!");
@@ -1657,22 +2245,666 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         showLoader(false);
     }
 
-    function searchPerson(query) {
-        if (!query) return;
-        const found = familyData.find(p => p.name.toLowerCase().includes(query.toLowerCase()));
-        if (found && network) {
-            network.selectNodes([found.id]);
-            openSidebar(found, false);
+    // ================= Довідники по родині =================
+    function famIndex() {
+        if (famIndex.src !== familyData) {
+            const byId = {}, kids = {};
+            familyData.forEach(p => byId[String(p.id)] = p);
+            familyData.forEach(p => [p.fatherId, p.motherId].forEach(pid => {
+                if (pid && byId[String(pid)]) (kids[String(pid)] ||= []).push(p);
+            }));
+            Object.assign(famIndex, {src: familyData, byId, kids});
+        }
+        return famIndex;
+    }
+
+    const getP = id => id === null || id === undefined || id === "" ? null : famIndex().byId[String(id)] || null;
+    const sameId = (a, b) => a !== null && a !== undefined && a !== "" && String(a) === String(b);
+    const spouseOf = p => p && (getP(p.spouseId) || familyData.find(x => sameId(x.spouseId, p.id)) || null);
+    const byBirth = (a, b) => (extractYearNum(a.birthYear) || 9999) - (extractYearNum(b.birthYear) || 9999);
+
+    function siblingsOf(p) {
+        return familyData.filter(x => x !== p &&
+            ((p.fatherId && sameId(x.fatherId, p.fatherId)) || (p.motherId && sameId(x.motherId, p.motherId))))
+            .sort(byBirth);
+    }
+
+    function miniAvatar(p, cls = "mini-av") {
+        const g = GENDER[p.gender] || GENDER.M, n = splitName(p.name);
+        if (p.photo) return `<img class="${cls}" src="${esc(p.photo)}" alt="" style="border-color:${g.accent}">`;
+        const ini = ((n.given[0] || "") + (n.surname[0] || "")).toUpperCase() || "?";
+        return `<span class="${cls}" style="border-color:${g.accent};background:${g.soft};color:${g.ink}">${esc(ini)}</span>`;
+    }
+
+    // Відкрити людину: у дереві — виділити й навести камеру; в інших режимах — бічна панель + підсвітка в режимі
+    function focusPerson(id) {
+        const p = getP(id);
+        if (!p) return;
+        if (currentView === "tree" && network) {
+            network.selectNodes([p.id]);
+            openSidebar(p, false);
             const cw = $("network").clientWidth, sbw = $("sidebar").offsetWidth;
-            network.focus(found.id, {
-                scale: 1.1, animation: true,
+            network.focus(p.id, {
+                scale: Math.max(network.getScale(), 0.9), animation: true,
                 offset: {x: sbw > cw - 200 ? 0 : -sbw / 2, y: 0} // центр видимої частини, не під панеллю
             });
+        } else {
+            openSidebar(p, false);
+            VIEWS[currentView].focus?.(p.id);
+        }
+    }
+
+    // ================= Пошук зі списком =================
+    const normName = s => String(s || "").toLowerCase().replace(/[’ʼ`]/g, "'").replace(/\s+/g, " ").trim();
+
+    function matchPeople(q, limit = 12) {
+        const toks = normName(q).split(" ").filter(Boolean);
+        if (!toks.length) return [];
+        return familyData
+            .filter(p => toks.every(t => normName(p.name).includes(t)))
+            // вище ті, де слова імені починаються з введених (а не просто містять їх)
+            .map(p => {
+                const words = normName(p.name).split(" ");
+                return {p, score: toks.filter(t => words.some(w => w.startsWith(t))).length};
+            })
+            .sort((a, b) => b.score - a.score || a.p.name.localeCompare(b.p.name, "uk") || byBirth(a.p, b.p))
+            .slice(0, limit).map(x => x.p);
+    }
+
+    function personRowHtml(p) {
+        const d = lifeDatesLong(p);
+        return `${miniAvatar(p)}<span class="pr-text"><span class="pr-name">${esc(p.name)}</span>` +
+            `<span class="pr-sub">${esc([d, p.birthPlace].filter(Boolean).join(" · "))}</span></span>`;
+    }
+
+    // Поле з випадним списком людей: ↑ ↓ — вибір, Enter — відкрити, Esc — закрити
+    function attachPicker(input, list, onPick, {keepOpen = false} = {}) {
+        let items = [], idx = -1;
+        const close = () => {
+            if (!keepOpen) list.classList.remove("open");
+        };
+        const render = () => {
+            const q = input.value.trim();
+            list.innerHTML = items.length
+                ? items.map((p, i) => `<li data-i="${i}" class="${i === idx ? "active" : ""}">${personRowHtml(p)}</li>`).join("")
+                : q ? '<li class="empty">Нікого не знайдено</li>' : "";
+            list.classList.toggle("open", !!list.innerHTML || keepOpen);
+            list.querySelector("li.active")?.scrollIntoView({block: "nearest"});
+        };
+        const update = () => {
+            items = matchPeople(input.value);
+            idx = items.length ? 0 : -1;
+            render();
+        };
+        const pick = p => {
+            close();
+            onPick(p);
+        };
+        input.addEventListener("input", update);
+        input.addEventListener("focus", () => input.value.trim() && update());
+        input.addEventListener("blur", () => setTimeout(close, 150));
+        input.addEventListener("keydown", e => {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                if (!items.length) return;
+                e.preventDefault();
+                idx = (idx + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+                render();
+            } else if (e.key === "Enter" && items[idx]) {
+                e.preventDefault();
+                pick(items[idx]);
+            } else if (e.key === "Escape") {
+                e.stopPropagation();
+                if (list.classList.contains("open") && !keepOpen) close(); else input.blur();
+            }
+        });
+        list.addEventListener("mousedown", e => {
+            const li = e.target.closest("li[data-i]");
+            if (!li) return;
+            e.preventDefault();
+            pick(items[+li.dataset.i]);
+        });
+        return {update};
+    }
+
+    attachPicker($("search"), $("search-list"), p => {
+        $("search").value = "";
+        $("search").blur();
+        focusPerson(p.id);
+    });
+
+    // ================= «Хто я» і ступінь спорідненості =================
+    const ME_KEY = "family_tree_me";
+    const getMe = () => {
+        try {
+            return getP(localStorage.getItem(ME_KEY));
+        } catch (e) {
+            return null;
+        }
+    };
+
+    function setMe(id) {
+        try {
+            if (id) localStorage.setItem(ME_KEY, String(id)); else localStorage.removeItem(ME_KEY);
+        } catch (e) {
+        }
+        closeMePicker();
+        if (currentPerson) $("sb-relation").innerHTML = relationHtml(currentPerson);
+    }
+
+    let mePicker = null;
+
+    function openMePicker() {
+        $("me-modal").classList.add("active");
+        const inp = $("me-search");
+        inp.value = "";
+        if (!mePicker) mePicker = attachPicker(inp, $("me-list"), p => setMe(p.id), {keepOpen: true});
+        mePicker.update();
+        const me = getMe();
+        $("me-current").innerHTML = me ? `Зараз вибрано: <b>${esc(me.name)}</b>` : "";
+        $("me-clear").style.display = me ? "" : "none";
+        setTimeout(() => inp.focus(), 30);
+    }
+
+    function closeMePicker() {
+        $("me-modal").classList.remove("active");
+    }
+
+    // Предки людини: id -> {d: скільки поколінь угору, via: "F"/"M" — через батька чи матір пішли першим кроком}
+    function ancestorsOf(id) {
+        const res = new Map([[String(id), {d: 0, via: null}]]), q = [String(id)];
+        while (q.length) {
+            const cur = q.shift(), {d, via} = res.get(cur), p = getP(cur);
+            if (!p) continue;
+            [["F", p.fatherId], ["M", p.motherId]].forEach(([side, pid]) => {
+                pid = pid ? String(pid) : "";
+                if (pid && getP(pid) && !res.has(pid)) {
+                    res.set(pid, {d: d + 1, via: via || side});
+                    q.push(pid);
+                }
+            });
+        }
+        return res;
+    }
+
+    // Найближчий спільний предок: a — поколінь від «мене» до нього, b — від іншої людини
+    function bloodRelation(meId, otherId) {
+        const A = ancestorsOf(meId);
+        let best = null;
+        for (const [anc, bv] of ancestorsOf(otherId)) {
+            const av = A.get(anc);
+            if (av && (!best || av.d + bv.d < best.a + best.b || (av.d + bv.d === best.a + best.b && av.d < best.a)))
+                best = {a: av.d, b: bv.d, via: av.via, anc};
+        }
+        return best;
+    }
+
+    const ORD = {2: "двоюрідн", 3: "троюрідн", 4: "четвероюрідн", 5: "п'ятиюрідн"};
+    const ordAdj = (n, f) => n <= 1 ? "" : (ORD[n] || n + "-юрідн") + (f ? "а " : "ий ");
+    const pra = n => "пра".repeat(Math.max(0, n));
+
+    // Назва спорідненості українською (f — шукана людина жінка)
+    function kinTerm(a, b, f) {
+        if (b === 0) return a === 1 ? (f ? "мати" : "батько") : pra(a - 2) + (f ? "бабуся" : "дідусь");
+        if (a === 0) return b === 1 ? (f ? "донька" : "син") : b === 2 ? (f ? "онука" : "онук") : pra(b - 2) + (f ? "внучка" : "внук");
+        if (a === b) return ordAdj(a, f) + (f ? "сестра" : "брат");
+        if (a > b) {
+            const d = a - b;
+            if (d === 1) return ordAdj(b, f) + (f ? "тітка" : "дядько");
+            return ordAdj(b + 1, f) + pra(d - 2) + (f ? "бабуся" : "дідусь");
+        }
+        const d = b - a;
+        if (d === 1) return ordAdj(a, f) + (f ? "племінниця" : "племінник");
+        return ordAdj(a, f) + pra(d - 2) + (f ? "внучата племінниця" : "внучатий племінник");
+    }
+
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const sideOf = r => r.a >= 2 && r.via ? (r.via === "F" ? " по батьковій лінії" : " по маминій лінії") : "";
+    const yours = f => f ? "ваша " : "ваш ";
+
+    function relationOf(me, p) {
+        if (sameId(me.id, p.id)) return {text: "Це ви"};
+        const f = p.gender === "F";
+        const r = bloodRelation(me.id, p.id);
+        if (r) {
+            let t = kinTerm(r.a, r.b, f);
+            if (r.a === 1 && r.b === 1 && me.fatherId && me.motherId && p.fatherId && p.motherId) {
+                const sf = sameId(me.fatherId, p.fatherId), sm = sameId(me.motherId, p.motherId);
+                if (sf !== sm) t += sf ? " по батькові" : " по матері";
+            }
+            return {text: cap(yours(f) + t + sideOf(r)), anc: r.a >= 1 && r.b >= 1 ? getP(r.anc) : null};
+        }
+        const mySp = spouseOf(me);
+        if (mySp && sameId(mySp.id, p.id)) return {text: cap(yours(f) + (f ? "дружина" : "чоловік"))};
+        // Чоловік / дружина вашого кровного родича
+        const ps = spouseOf(p);
+        const r2 = ps && bloodRelation(me.id, ps.id);
+        if (r2 && (r2.a || r2.b)) {
+            let t = null;
+            if (r2.a === 1 && r2.b === 0) t = f ? "мачуха" : "вітчим";
+            else if ((r2.a === 0 || r2.a === 1) && r2.b === 1) t = f ? "невістка" : "зять";
+            const psF = ps.gender === "F";
+            const detail = `${f ? "Її чоловік" : "Його дружина"} — ${yours(psF)}${kinTerm(r2.a, r2.b, psF)}${sideOf(r2)}`;
+            const text = t ? cap(yours(f) + t) : `${f ? "Дружина" : "Чоловік"} ${psF ? "вашої родички" : "вашого родича"}`;
+            return {text, detail};
+        }
+        // Кровний родич вашого чоловіка / дружини
+        const r3 = mySp && bloodRelation(mySp.id, p.id);
+        if (r3) {
+            const wife = mySp.gender === "F";
+            let t = null;
+            if (r3.a === 1 && r3.b === 0) t = wife ? (f ? "теща" : "тесть") : (f ? "свекруха" : "свекор");
+            else if (r3.a === 1 && r3.b === 1) t = wife ? (f ? "своячка" : "шурин") : (f ? "зовиця" : "дівер");
+            else if (r3.a === 0 && r3.b === 1) t = f ? "падчерка" : "пасинок";
+            const plain = cap(kinTerm(r3.a, r3.b, f)) + (wife ? " вашої дружини" : " вашого чоловіка");
+            return t ? {text: cap(yours(f) + t), detail: plain} : {text: plain};
+        }
+        return {text: "Спільних предків у дереві не знайдено"};
+    }
+
+    function relationHtml(p) {
+        const me = getMe();
+        if (!me) return `<div class="sb-relation muted">Щоб бачити, ким вам доводиться кожна людина, вкажіть, хто ви в дереві:
+            <button class="link-btn" onclick="setMe(currentPerson.id)">це я</button> ·
+            <button class="link-btn" onclick="openMePicker()">вибрати…</button></div>`;
+        const r = relationOf(me, p);
+        return `<div class="sb-relation"><div class="rel-main">${esc(r.text)}</div>` +
+            (r.detail ? `<div class="rel-detail">${esc(r.detail)}</div>` : "") +
+            (r.anc ? `<div class="rel-detail">Спільний предок: <button class="link-btn" onclick="focusPerson('${esc(r.anc.id)}')">${esc(r.anc.name)}</button></div>` : "") +
+            `<div class="rel-foot">${sameId(me.id, p.id) ? "" : `Ви: ${esc(me.name)} · `}<button class="link-btn" onclick="openMePicker()">змінити</button></div></div>`;
+    }
+
+    // ================= Родина в бічній панелі =================
+    function familyHtml(p) {
+        const chips = list => list.map(r =>
+            `<button class="rel-chip" data-id="${esc(r.id)}" title="${esc(lifeDatesLong(r))}">${miniAvatar(r)}<span>${esc(r.name)}</span></button>`).join("");
+        const sp = spouseOf(p);
+        const rows = [
+            ["Батьки", [getP(p.fatherId), getP(p.motherId)].filter(Boolean)],
+            [p.gender === "F" ? "Чоловік" : "Дружина", sp ? [sp] : []],
+            ["Діти", (famIndex().kids[String(p.id)] || []).slice().sort(byBirth)],
+            ["Брати й сестри", siblingsOf(p)]
+        ].filter(([, l]) => l.length);
+        return rows.map(([k, l]) => `<div class="fam-row"><div class="fam-k">${k}</div><div class="fam-v">${chips(l)}</div></div>`).join("");
+    }
+
+    $("sb-family").addEventListener("click", e => {
+        const b = e.target.closest(".rel-chip");
+        if (b) focusPerson(b.dataset.id);
+    });
+
+    // ================= Режими перегляду =================
+    let currentView = "tree";
+    const VIEWS = {
+        tree: {render() {}},
+        gaps: {render: renderGaps},
+        timeline: {render: renderTimeline, focus: id => $("tl-" + id)?.scrollIntoView({block: "center", behavior: "smooth"})},
+        map: {render: renderMap, focus: id => mapFocus(id)}
+    };
+
+    function setView(v) {
+        currentView = v;
+        document.querySelectorAll("#views button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+        document.querySelectorAll(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
+        $("btn-fit").style.display = v === "tree" ? "" : "none";
+        refreshView();
+        if (v === "tree" && currentPerson && network) {
+            network.selectNodes([currentPerson.id]);
+            keepNodeVisible(currentPerson.id);
+        }
+    }
+
+    function refreshView() {
+        if (currentView !== "tree") VIEWS[currentView].render();
+    }
+
+    document.querySelectorAll("#views button").forEach(b => b.onclick = () => setView(b.dataset.view));
+
+    // Викликається після зміни підсвітки (клік по людині) — режими теж приглушують «чужих»
+    function onFocusChanged() {
+        document.querySelectorAll("[data-pid]").forEach(el =>
+            el.classList.toggle("dim", !!focusSet && !focusSet.has(el.dataset.pid)));
+        document.querySelectorAll("[data-pid]").forEach(el =>
+            el.classList.toggle("current", !!currentPerson && sameId(currentPerson.id, el.dataset.pid)));
+        if (currentView === "map") mapHighlight();
+    }
+
+    // Клік по людині в будь-якому режимі
+    document.querySelectorAll(".view").forEach(v => v.addEventListener("click", e => {
+        const el = e.target.closest("[data-open]");
+        if (!el) return;
+        const p = getP(el.dataset.open);
+        if (p) openSidebar(p, false);
+    }));
+
+    // ---------- Прогалини ----------
+    const THIS_YEAR = new Date().getFullYear();
+    const GAPS = [
+        ["birth", "Без дати народження", "дата народження", p => !p.birthYear],
+        ["place", "Без місця", "місце", p => !p.birthPlace],
+        ["father", "Без батька", "батько", p => !getP(p.fatherId)],
+        ["mother", "Без матері", "мати", p => !getP(p.motherId)],
+        ["death", "Невідома дата смерті", "дата смерті",
+            p => !p.deathYear && (extractYearNum(p.birthYear) || 9999) < THIS_YEAR - 100],
+        ["photo", "Без фото", "фото", p => !p.photo],
+        ["bio", "Без короткого опису", "короткий опис", p => !p.shortBio]
+    ];
+    let gapFilter = null;
+
+    function renderGaps() {
+        const rows = familyData.map(p => ({p, miss: GAPS.filter(g => g[3](p))}));
+        const total = familyData.length * GAPS.length || 1;
+        const missing = rows.reduce((s, r) => s + r.miss.length, 0);
+        const pct = Math.round(100 * (1 - missing / total));
+        const counts = Object.fromEntries(GAPS.map(g => [g[0], rows.filter(r => r.miss.includes(g)).length]));
+        const shown = rows.filter(r => r.miss.length && (!gapFilter || r.miss.some(g => g[0] === gapFilter)))
+            .sort((a, b) => b.miss.length - a.miss.length || byBirth(a.p, b.p));
+        $("view-gaps").innerHTML = `<div class="gaps-wrap">
+            <h2>Прогалини в даних</h2>
+            <p class="view-hint">Чого бракує в картках — готовий список для пошуку в архівах і розпитувань родичів.</p>
+            <div class="gaps-progress"><div style="width:${pct}%"></div></div>
+            <p class="view-hint">Заповнено ${pct}% полів · людей у дереві: ${familyData.length}</p>
+            <div class="gap-filters">
+                <button class="chip ${gapFilter ? "" : "on"}" data-gf="">Усі</button>
+                ${GAPS.filter(g => counts[g[0]]).map(g => `<button class="chip ${gapFilter === g[0] ? "on" : ""}" data-gf="${g[0]}">${g[1]} · ${counts[g[0]]}</button>`).join("")}
+            </div>
+            <div class="gap-list">${shown.map(({p, miss}) => `
+                <div class="gap-row" data-pid="${esc(p.id)}" data-open="${esc(p.id)}">
+                    ${personRowHtml(p)}
+                    <span class="gap-tags">${miss.map(g => `<span class="gap-tag ${gapFilter === g[0] ? "hl" : ""}">${g[2]}</span>`).join("")}</span>
+                    <button class="btn btn-outline gap-edit" data-edit="${esc(p.id)}">✏️</button>
+                </div>`).join("") || '<p class="view-hint">Тут порожньо — усе заповнено 🎉</p>'}
+            </div></div>`;
+        onFocusChanged();
+    }
+
+    $("view-gaps").addEventListener("click", e => {
+        const f = e.target.closest("[data-gf]");
+        if (f) {
+            gapFilter = f.dataset.gf || null;
+            renderGaps();
+            return;
+        }
+        const ed = e.target.closest("[data-edit]");
+        if (ed) {
+            e.stopPropagation();
+            const p = getP(ed.dataset.edit);
+            if (p) openModal(p);
+        }
+    }, true);
+
+    // ---------- Хронологія ----------
+    const EVENTS = [
+        [1914, 1918, "Перша світова війна"],
+        [1917, 1921, "Українська революція"],
+        [1921, 1923, "Голод 1921–1923"],
+        [1929, 1932, "Колективізація, розкуркулення"],
+        [1932, 1933, "Голодомор"],
+        [1937, 1938, "Великий терор"],
+        [1939, 1945, "Друга світова війна"],
+        [1946, 1947, "Голод 1946–1947"],
+        [1986, 1986, "Чорнобиль"],
+        [1991, 1991, "Незалежність України"],
+        [2014, THIS_YEAR, "Російсько-українська війна"],
+        [2022, 2022, "Повномасштабне вторгнення"]
+    ];
+
+    function renderTimeline() {
+        const el = $("view-timeline");
+        const dated = familyData.filter(p => extractYearNum(p.birthYear)).sort(byBirth);
+        const undated = familyData.length - dated.length;
+        if (!dated.length) {
+            el.innerHTML = '<div class="gaps-wrap"><h2>Хронологія</h2><p class="view-hint">Додайте роки народження, щоб побачити шкалу.</p></div>';
+            return;
+        }
+        const LABEL = 230, minY = Math.floor((extractYearNum(dated[0].birthYear) - 5) / 10) * 10, maxY = THIS_YEAR + 3;
+        const ppy = Math.max(6, (el.clientWidth - LABEL - 40) / (maxY - minY));
+        const X = y => LABEL + (y - minY) * ppy, W = LABEL + (maxY - minY) * ppy + 20;
+        // Події — у кілька «доріжок», щоб підписи не налазили один на одного
+        const lanes = [];
+        const evs = EVENTS.filter(([a, b]) => b >= minY).map(([a, b, t]) => {
+            const x = X(Math.max(a, minY)), w = Math.max(3, (b - Math.max(a, minY) + 1) * ppy), tw = t.length * 6.3 + 10;
+            let lane = lanes.findIndex(end => end < x);
+            if (lane < 0) lane = lanes.push(0) - 1;
+            lanes[lane] = x + Math.max(w, tw);
+            return {a, b, t, x, w, lane};
+        });
+        const HEAD = 34 + lanes.length * 18;
+        const ticks = [];
+        for (let y = minY; y <= maxY; y += 10) ticks.push(`<div class="tl-tick" style="left:${X(y)}px">${y}</div>`);
+        const rows = dated.map(p => {
+            const b = extractYearNum(p.birthYear), dY = extractYearNum(p.deathYear);
+            const alive = !dY && b > THIS_YEAR - 100;
+            const end = dY || (alive ? THIS_YEAR : Math.min(b + 70, THIS_YEAR));
+            const g = GENDER[p.gender] || GENDER.M;
+            const cls = dY ? "" : alive ? "alive" : "unknown";
+            const tip = `${p.name}\n${lifeDatesLong(p) || ""}${p.birthPlace ? "\n" + p.birthPlace : ""}${!dY && !alive ? "\nдата смерті невідома" : ""}`;
+            return `<div class="tl-row" id="tl-${esc(p.id)}" data-pid="${esc(p.id)}" data-open="${esc(p.id)}" title="${esc(tip)}">
+                <div class="tl-label">${miniAvatar(p)}<span>${esc(p.name)}</span></div>
+                <div class="tl-bar ${cls}" style="left:${X(b)}px;width:${Math.max(4, (end - b) * ppy)}px;--c:${g.accent}">
+                    <span>${b}${dY ? "–" + dY : alive ? "" : "–?"}</span></div></div>`;
+        }).join("");
+        el.innerHTML = `<div class="tl" style="width:${W}px">
+            <div class="tl-head" style="height:${HEAD}px">${ticks.join("")}
+                ${evs.map(e => `<div class="tl-ev-label" style="left:${e.x}px;top:${26 + e.lane * 18}px" title="${e.a}${e.b !== e.a ? "–" + e.b : ""}">${esc(e.t)}</div>`).join("")}
+            </div>
+            <div class="tl-body">
+                ${evs.map(e => `<div class="tl-ev" style="left:${e.x}px;width:${e.w}px" title="${esc(e.t)} (${e.a}${e.b !== e.a ? "–" + e.b : ""})"></div>`).join("")}
+                ${ticks.map(t => t.replace("tl-tick", "tl-grid").replace(/>\d+</, "><")).join("")}
+                ${rows}
+            </div>
+            ${undated ? `<p class="view-hint tl-note">Ще ${undated} ${undated === 1 ? "людина" : "людей"} без року народження — див. «Прогалини».</p>` : ""}
+        </div>`;
+        onFocusChanged();
+    }
+
+    let tlResize = null;
+    window.addEventListener("resize", () => {
+        clearTimeout(tlResize);
+        tlResize = setTimeout(() => currentView === "timeline" && renderTimeline(), 200);
+    });
+
+    // ---------- Карта ----------
+    // Місця шукаємо через OpenStreetMap (Nominatim) і запам'ятовуємо координати в браузері
+    const GEO_KEY = "family_tree_geo_v1";
+    let geoCache = {};
+    try {
+        geoCache = JSON.parse(localStorage.getItem(GEO_KEY) || "{}");
+    } catch (e) {
+    }
+    const saveGeo = () => {
+        try {
+            localStorage.setItem(GEO_KEY, JSON.stringify(geoCache));
+        } catch (e) {
+        }
+    };
+    let map = null, mapLayer = null, mapMarkers = {}, geoBusy = false, pickPlace = null;
+
+    function loadLeaflet() {
+        if (window.L) return Promise.resolve();
+        return new Promise((ok, fail) => {
+            const css = document.createElement("link");
+            css.rel = "stylesheet";
+            css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+            document.head.appendChild(css);
+            const js = document.createElement("script");
+            js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+            js.onload = ok;
+            js.onerror = fail;
+            document.head.appendChild(js);
+        });
+    }
+
+    const placeKey = s => String(s || "").trim().replace(/\s+/g, " ");
+
+    // «с. Хрінівка, Іллінецький р-н» -> варіанти запиту до карти
+    function placeQueries(place) {
+        // (\b у JavaScript не працює з кирилицею, тому межі слів задаємо явно)
+        const full = place
+            .replace(/(^|[\s,])(с\.|м\.|смт\.?|сел\.|х\.)\s*/gi, "$1")
+            .replace(/(^|[\s,])(село|місто|селище|хутір)\s+/gi, "$1")
+            .replace(/(^|,)\s*Україна\s*(?=,|$)/gi, "$1")
+            .replace(/р-н/gi, "район").replace(/обл\./gi, "область")
+            .replace(/\s*,[\s,]*/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "");
+        const first = full.split(",")[0].trim();
+        return [...new Set([full, first].filter(Boolean))];
+    }
+
+    async function geocode(place) {
+        for (const q of placeQueries(place)) {
+            for (const cc of ["&countrycodes=ua", ""]) {
+                const url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=uk" + cc + "&q=" + encodeURIComponent(q);
+                await new Promise(r => setTimeout(r, 1100)); // правила Nominatim: не частіше 1 запиту на секунду
+                try {
+                    const j = await (await fetch(url)).json();
+                    if (j[0]) return [+j[0].lat, +j[0].lon];
+                } catch (e) {
+                    return undefined; // мережа — спробуємо наступного разу
+                }
+            }
+        }
+        return null;
+    }
+
+    function mapPlaces() {
+        const places = {};
+        familyData.forEach(p => {
+            const k = placeKey(p.birthPlace);
+            if (k) (places[k] ||= []).push(p);
+        });
+        return places;
+    }
+
+    async function renderMap() {
+        const el = $("view-map");
+        if (!el.querySelector("#map")) {
+            el.innerHTML = `<div id="map"></div><div class="map-panel" id="map-panel"></div>`;
+        }
+        try {
+            await loadLeaflet();
+        } catch (e) {
+            $("map-panel").innerHTML = "Не вдалося завантажити карту. Перевірте інтернет.";
+            return;
+        }
+        if (!map) {
+            map = L.map("map", {zoomControl: true}).setView([49.0, 31.0], 6);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 18, attribution: "© учасники OpenStreetMap"
+            }).addTo(map);
+            map.on("click", e => {
+                if (!pickPlace) return;
+                geoCache[pickPlace] = [e.latlng.lat, e.latlng.lng];
+                saveGeo();
+                pickPlace = null;
+                $("map").classList.remove("picking");
+                drawMap(true);
+            });
+        }
+        setTimeout(() => map.invalidateSize(), 0);
+        drawMap(true);
+        geocodeMissing();
+    }
+
+    function drawMap(fit) {
+        if (!map) return;
+        if (mapLayer) mapLayer.remove();
+        mapLayer = L.layerGroup().addTo(map);
+        mapMarkers = {};
+        const places = mapPlaces(), pts = [];
+        Object.entries(places).forEach(([k, people]) => {
+            const ll = geoCache[k];
+            if (!ll) return;
+            pts.push(ll);
+            const m = L.circleMarker(ll, {
+                radius: 7 + Math.min(10, people.length * 2), color: "#2c5282", weight: 2,
+                fillColor: "#4299e1", fillOpacity: .55
+            }).addTo(mapLayer);
+            m.bindPopup(`<div class="map-pop"><b>${esc(k)}</b>${people.sort(byBirth).map(p =>
+                `<button class="map-person" data-open="${esc(p.id)}">${miniAvatar(p)}<span>${esc(p.name)}<small>${esc(lifeDatesLong(p))}</small></span></button>`).join("")}
+                <button class="link-btn map-move" data-move="${esc(k)}">Позначка не там? Вказати вручну</button></div>`);
+            m.bindTooltip(`${k} · ${people.length}`);
+            m.placeKey = k;
+            people.forEach(p => mapMarkers[String(p.id)] = m);
+        });
+        // Переїзди: місце батька/матері -> місце дитини
+        familyData.forEach(c => [getP(c.fatherId), getP(c.motherId)].forEach(par => {
+            const a = par && geoCache[placeKey(par.birthPlace)], b = geoCache[placeKey(c.birthPlace)];
+            if (a && b && (a[0] !== b[0] || a[1] !== b[1]))
+                L.polyline([a, b], {color: "#d69e2e", weight: 2, dashArray: "6 5", opacity: .8}).addTo(mapLayer);
+        }));
+        if (fit && pts.length) map.fitBounds(pts, {padding: [40, 40], maxZoom: 9});
+        mapPanel();
+        mapHighlight();
+    }
+
+    function mapPanel() {
+        const places = mapPlaces(), keys = Object.keys(places);
+        const missing = keys.filter(k => geoCache[k] === null);
+        const pending = keys.filter(k => geoCache[k] === undefined);
+        const noPlace = familyData.filter(p => !placeKey(p.birthPlace)).length;
+        $("map-panel").innerHTML = `<b>Місця родини</b>
+            <div class="view-hint">Позначено ${keys.length - missing.length - pending.length} з ${keys.length}.
+            ${noPlace ? `Без місця: ${noPlace} (див. «Прогалини»).` : ""}
+            Жовті пунктири — переїзди від батьків до дітей.</div>
+            ${pending.length ? `<div class="view-hint">⏳ Шукаю на карті: ще ${pending.length}…</div>` : ""}
+            ${pickPlace ? `<div class="map-picking">Клікніть на карті, де знаходиться «${esc(pickPlace)}» · <button class="link-btn" data-cancel>скасувати</button></div>` : ""}
+            ${missing.length ? `<div class="view-hint">Не знайдено автоматично — вкажіть вручну:</div>
+            ${missing.map(k => `<button class="map-miss" data-move="${esc(k)}">📍 ${esc(k)} <small>(${places[k].length})</small></button>`).join("")}` : ""}`;
+    }
+
+    async function geocodeMissing() {
+        if (geoBusy) return;
+        geoBusy = true;
+        for (const k of Object.keys(mapPlaces())) {
+            if (geoCache[k] !== undefined) continue;
+            const ll = await geocode(k);
+            if (ll === undefined) break;
+            geoCache[k] = ll;
+            saveGeo();
+            if (currentView === "map") drawMap(false);
+        }
+        geoBusy = false;
+        if (currentView === "map") drawMap(false);
+    }
+
+    $("view-map").addEventListener("click", e => {
+        const mv = e.target.closest("[data-move]");
+        if (mv) {
+            pickPlace = mv.dataset.move;
+            map?.closePopup();
+            $("map").classList.add("picking");
+            mapPanel();
+        }
+        if (e.target.closest("[data-cancel]")) {
+            pickPlace = null;
+            $("map").classList.remove("picking");
+            mapPanel();
+        }
+    });
+
+    function mapHighlight() {
+        if (!mapLayer) return;
+        Object.values(mapMarkers).forEach(m => {
+            const people = mapPlaces()[m.placeKey] || [];
+            const on = !focusSet || people.some(p => focusSet.has(String(p.id)));
+            const cur = currentPerson && people.some(p => sameId(p.id, currentPerson.id));
+            m.setStyle({
+                opacity: on ? 1 : .25, fillOpacity: on ? .55 : .12,
+                color: cur ? "#d53f8c" : "#2c5282", weight: cur ? 4 : 2
+            });
+        });
+    }
+
+    function mapFocus(id) {
+        const m = mapMarkers[String(id)];
+        if (m) {
+            map.setView(m.getLatLng(), Math.max(map.getZoom(), 8));
+            m.openPopup();
         }
     }
 
     function showLoader(show) {
-        $("loader").style.display = show ? "flex" : "none";
+        const l = $("loader");
+        if (l) l.style.display = show ? "flex" : "none";
     }
 </script>
 </body>
