@@ -1046,7 +1046,8 @@
 <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbyoqcaXYES0_GB4Ezmm9t4bsgpDztDxDteSVk14toqeXN94atWbQHohO3jls2ArHnVUpQ/exec";
     let familyData = [], network = null, currentPerson = null;
-    let reopenAfterLoad = null; // кого показати після перезавантаження даних (напр. щойно збережену людину)
+    let reopenAfterLoad = null;
+    let firstLoad = true; // перше завантаження сторінки (не перезавантаження після збереження) // кого показати після перезавантаження даних (напр. щойно збережену людину)
     let savedPassword = localStorage.getItem("stoyko_family_pass") || "";
 
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
@@ -1121,7 +1122,16 @@
                 const pid = qs.get("person") || reopenAfterLoad;
                 reopenAfterLoad = null;
                 if (pid && getP(pid)) setTimeout(() => focusPerson(pid), 50);
-                else if (dossierId || qs.get("person")) history.replaceState(null, "", location.pathname);
+                else {
+                    if (dossierId || qs.get("person")) history.replaceState(null, "", location.pathname);
+                    // Перше відкриття: якщо вказано «Хто я» — показуємо свою частину дерева, а не все
+                    const me = firstLoad && getMe();
+                    if (me && network) setTimeout(() => network.moveTo({
+                        position: network.getPosition(me.id), scale: 0.8,
+                        animation: {duration: 500, easingFunction: "easeInOutQuad"}
+                    }), 50);
+                }
+                firstLoad = false;
             } else {
                 localStorage.removeItem("stoyko_family_pass");
                 if (!silent) {
