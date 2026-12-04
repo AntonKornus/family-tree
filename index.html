@@ -2132,7 +2132,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 <button class="tab" id="t-docs">📜 Архівні документи</button>
 <div class="actions">
 <button class="btn outline" id="add-photo" title="Додати фото з описом до біографії">📷 Додати фото</button>
-<button class="btn outline" id="add-text" title="Додати спогади чи уточнення до біографії">✏️ Додати текст</button>
+<button class="btn outline" id="add-text" title="Додати спогади, автобіографію чи інший текст">✏️ Додати текст</button>
 <a class="btn" id="edit-bio" style="display:none" target="_blank" rel="noopener">✏️ Редагувати в Google Docs</a>
 <button class="btn outline" id="print" title="Друк або збереження в PDF (Ctrl+P)">🖨 Друк / PDF</button>
 <a class="btn outline" id="folder" style="display:none" target="_blank" rel="noopener">📁 Папка на Диску</a>
@@ -2161,7 +2161,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 <button type="submit" class="btn" id="ac-save-p">Зберегти</button></div>
 </form></dialog>
 <dialog class="ac" id="dlg-text"><form id="form-text">
-<h2>Додати текст</h2>
+<h2 id="ac-text-head">Додати текст</h2>
+<label>Назва<input type="text" id="ac-title" maxlength="120" placeholder="Напр.: Автобіографія, Спогади про батька, Лист з фронту" required></label>
 <div class="ac-tools">
 <button type="button" data-cmd="bold" title="Жирний (Ctrl+B)"><b>Ж</b></button>
 <button type="button" data-cmd="italic" title="Курсив (Ctrl+I)"><i>К</i></button>
@@ -2318,8 +2319,10 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         }
 
         function bar(d) {
-            return '<div class="bar"><b>' + esc(clean(d.title)) + "</b>" +
-                '<a class="btn" target="_blank" rel="noopener" href="' + esc(d.url) + '">✏️ Редагувати в Google Docs</a></div>';
+            const edit = editable.has(d.docId)
+                ? '<button class="btn" data-edit>✏️ Редагувати</button>'
+                : '<a class="btn" target="_blank" rel="noopener" href="' + esc(d.url) + '">✏️ Редагувати в Google Docs</a>';
+            return '<div class="bar"><b>' + esc(clean(d.title)) + "</b>" + edit + "</div>";
         }
 
         function paper(frame) {
@@ -2330,8 +2333,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         }
 
         // ---------- Додати фото / текст ----------
-        // Текст сервер дописує в кінець «00 Біографія» (розділ «Доповнення від родини»),
-        // фото — у теку «Фото» людини; воно показується у вкладці «Архівні документи».
+        // Текст сервер зберігає окремим документом, фото — у теку «Фото» людини;
+        // обидва показуються у вкладці «Архівні документи».
         let photoData = null, photoName = "";
 
         document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
@@ -2386,12 +2389,33 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             $("dlg-photo").showModal();
         };
 
-        $("add-text").onclick = () => {
-            $("ac-editor").innerHTML = "";
+        // Текст — окремий документ у вкладці «Архівні документи»; editDocId ≠ null — редагуємо наявний
+        let editDocId = null;
+        function openTextDialog(docId, title, html) {
+            editDocId = docId;
+            $("ac-text-head").textContent = docId ? "Редагувати текст" : "Додати текст";
+            $("ac-title").value = title || "";
+            $("ac-editor").innerHTML = html || "";
+            $("ac-msg-t").className = "ac-msg";
             $("ac-msg-t").textContent = "";
             $("dlg-text").showModal();
-            $("ac-editor").focus();
-        };
+            (title ? $("ac-editor") : $("ac-title")).focus();
+        }
+        $("add-text").onclick = () => openTextDialog(null, "", "");
+
+        async function editText(d, btn) {
+            btn.disabled = true;
+            btn.textContent = "Відкриваю…";
+            try {
+                const j = await call({action: "getText", id: CFG.id, docId: d.docId});
+                if (j.status !== "ok") throw new Error(j.message || "Помилка");
+                openTextDialog(d.docId, j.title, j.html);
+            } catch (e) {
+                alert("Не вдалося відкрити текст: " + e.message);
+            }
+            btn.disabled = false;
+            btn.textContent = "✏️ Редагувати";
+        }
         // Панель редактора. mousedown + preventDefault — щоб кнопка не забирала фокус і виділення з тексту.
         const editor = $("ac-editor");
         // Рядок (блок верхнього рівня), у якому стоїть курсор; «голий» текст загортаємо в <div>
@@ -2501,7 +2525,9 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
                 const j = await call(body);
                 if (j.status !== "ok") throw new Error(j.message || "Помилка");
                 $(kind === "p" ? "dlg-photo" : "dlg-text").close();
-                refresh(kind === "p" ? "docs" : "bio");
+                // Після збереження тексту відкриваємо саме його
+                if (j.docId) try { sessionStorage.setItem("dossier_doc", j.docId); } catch (e) {}
+                refresh("docs");
             } catch (e) {
                 msg.className = "ac-msg";
                 msg.textContent = "Не вдалося зберегти: " + e.message;
@@ -2518,12 +2544,16 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 
         $("form-text").onsubmit = e => {
             e.preventDefault();
+            if (!$("ac-title").value.trim()) { $("ac-msg-t").textContent = "Вкажіть назву."; return; }
             if (!$("ac-editor").textContent.trim()) { $("ac-msg-t").textContent = "Напишіть текст."; return; }
-            send("t", {action: "addText", id: CFG.id, html: $("ac-editor").innerHTML});
+            send("t", {action: editDocId ? "updateText" : "addText", id: CFG.id, docId: editDocId,
+                title: $("ac-title").value.trim(), html: $("ac-editor").innerHTML});
         };
 
-        const photosReq = call({action: "photos", id: CFG.id})
-            .then(r => r.status === "ok" ? r.photos || [] : []).catch(() => []);
+        // Фото людини й список документів, доданих через сайт (їх можна редагувати тут)
+        const extrasReq = call({action: "extras", id: CFG.id})
+            .then(r => r.status === "ok" ? r : {}).catch(() => ({}));
+        let editable = new Set();
 
         // Перегляд фото на самому сайті (родичі не мають доступу до Google Диска)
         let lbList = [], lbIdx = 0;
@@ -2603,8 +2633,10 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             }
             const bio = j.docs.find(d => /^00(\D|$)/.test(d.title));
             const docs = j.docs.filter(d => d !== bio);
-            const photos = await photosReq;
+            const extras = await extrasReq;
             if (stale()) return;
+            const photos = extras.photos || [];
+            editable = new Set(extras.editable || []);
             const total = docs.length + photos.length;
             $("t-docs").textContent = "📜 Архівні документи" + (total ? " (" + total + ")" : "");
             if (bio) {
@@ -2621,6 +2653,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             }
             $("p-docs").innerHTML = '<div class="docs-grid"><div class="doc-list" id="list"></div><div id="viewer"></div></div>';
             const frame = mkFrame();
+            let openDoc = null;
+            try { openDoc = sessionStorage.getItem("dossier_doc"); sessionStorage.removeItem("dossier_doc"); } catch (e) {}
             docs.forEach((d, i) => {
                 const b = document.createElement("button");
                 b.className = "doc-item";
@@ -2628,11 +2662,13 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
                 b.onclick = () => {
                     document.querySelectorAll(".doc-item").forEach(x => x.classList.toggle("active", x === b));
                     $("viewer").innerHTML = bar(d);
+                    const eb = $("viewer").querySelector("[data-edit]");
+                    if (eb) eb.onclick = () => editText(d, eb);
                     $("viewer").appendChild(paper(frame));
                     loadInto(frame, d, false);
                 };
                 $("list").appendChild(b);
-                if (i === 0) b.click();
+                if (d.docId === openDoc || (i === 0 && !docs.some(x => x.docId === openDoc))) b.click();
             });
             if (photos.length) {
                 const b = document.createElement("button");
