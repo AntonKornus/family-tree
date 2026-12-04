@@ -983,7 +983,7 @@ iframe{display:block;width:100%;height:120px;border:none}
 .doc-item.active{background:#ebf8ff;border-color:#2c5282;color:#1a365d;font-weight:600}
 .empty{color:#718096;font-size:14px;padding:12px 0}
 @media(max-width:720px){.docs-grid{grid-template-columns:1fr}.doc-list{position:static}.paper{padding-top:16px}}
-dialog.ac{border:none;border-radius:12px;padding:0;width:min(560px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog.ac{border:none;border-radius:12px;padding:0;width:min(640px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
 dialog.ac::backdrop{background:rgba(26,54,93,.45)}
 dialog.ac form{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 dialog.ac h2{margin:0;color:#1a365d;font-size:19px}
@@ -992,8 +992,15 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 .ac-drop{border:2px dashed #cbd5e0;border-radius:9px;padding:22px;text-align:center;color:#718096;font-size:14px;cursor:pointer}
 .ac-drop.over{border-color:#2c5282;background:#ebf8ff}
 .ac-drop img{max-width:100%;max-height:260px;border-radius:6px;display:block;margin:0 auto}
-.ac-tools{display:flex;gap:4px}
-.ac-tools button{border:1px solid #cbd5e0;background:#f7fafc;border-radius:5px;min-width:34px;padding:4px 8px;cursor:pointer;font:14px inherit}
+.ac-tools{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.ac-tools button{border:1px solid #cbd5e0;background:#f7fafc;color:#2d3748;border-radius:5px;min-width:34px;height:32px;padding:0 9px;cursor:pointer;font:14px inherit}
+.ac-tools button:hover{background:#edf2f7}
+.ac-tools button.on{background:#2c5282;border-color:#2c5282;color:#fff}
+.ac-tools .sep{width:1px;height:22px;background:#e2e8f0;margin:0 4px}
+.ac-editor h3{font:600 18px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1a365d;margin:.6em 0 .3em}
+.ac-editor p,.ac-editor div{margin:0 0 .3em}
+.ac-editor ul,.ac-editor ol{margin:.2em 0 .4em;padding-left:1.6em}
+.ac-hint{font-size:12px;color:#a0aec0;margin-top:-6px}
 .ac-editor{min-height:200px;max-height:50vh;overflow:auto;border:1px solid #cbd5e0;border-radius:7px;padding:10px 12px;font:16px/1.6 Georgia,serif;outline:none}
 .ac-editor:focus,dialog.ac input:focus,dialog.ac textarea:focus{border-color:#2c5282;outline:none}
 .ac-editor:empty:before{content:attr(data-ph);color:#a0aec0}
@@ -1033,11 +1040,20 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 <dialog class="ac" id="dlg-text"><form id="form-text">
 <h2>Додати текст</h2>
 <div class="ac-tools">
-<button type="button" data-cmd="bold" title="Жирний"><b>Ж</b></button>
-<button type="button" data-cmd="italic" title="Курсив"><i>К</i></button>
-<button type="button" data-cmd="insertUnorderedList" title="Список">• Список</button>
+<button type="button" data-cmd="bold" title="Жирний (Ctrl+B)"><b>Ж</b></button>
+<button type="button" data-cmd="italic" title="Курсив (Ctrl+I)"><i>К</i></button>
+<button type="button" data-cmd="underline" title="Підкреслений (Ctrl+U)"><u>П</u></button>
+<span class="sep"></span>
+<button type="button" data-cmd="heading" title="Підзаголовок">Заголовок</button>
+<button type="button" data-cmd="insertUnorderedList" title="Маркований список">• Список</button>
+<button type="button" data-cmd="insertOrderedList" title="Нумерований список">1. Список</button>
+<span class="sep"></span>
+<button type="button" data-cmd="undo" title="Скасувати (Ctrl+Z)">↶</button>
+<button type="button" data-cmd="redo" title="Повторити (Ctrl+Y)">↷</button>
+<button type="button" data-cmd="removeFormat" title="Прибрати форматування виділеного">✕ Формат</button>
 </div>
 <div class="ac-editor" id="ac-editor" contenteditable="true" data-ph="Спогади, історії, уточнення дат і місць…"></div>
+<div class="ac-hint">Текст, вставлений з Word чи сайтів, очищається від чужого оформлення.</div>
 <label>Ваше ім'я<input type="text" id="ac-author-t" placeholder="Хто додає" required></label>
 <div class="ac-row"><span class="ac-msg" id="ac-msg-t"></span>
 <button type="button" class="btn outline" data-close>Скасувати</button>
@@ -1256,9 +1272,104 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             $("dlg-text").showModal();
             $("ac-editor").focus();
         };
-        document.querySelectorAll("[data-cmd]").forEach(b => b.onclick = () => {
-            document.execCommand(b.dataset.cmd, false, null);
-            $("ac-editor").focus();
+        // Панель редактора. mousedown + preventDefault — щоб кнопка не забирала фокус і виділення з тексту.
+        const editor = $("ac-editor");
+        // Рядок (блок верхнього рівня), у якому стоїть курсор; «голий» текст загортаємо в <div>
+        function currentBlock() {
+            let n = document.getSelection().anchorNode;
+            if (!n || !editor.contains(n) || n === editor) return null;
+            while (n.parentNode !== editor) n = n.parentNode;
+            if (n.nodeType === 1 && /^(H3|DIV|P|UL|OL)$/.test(n.tagName)) return n;
+            const div = document.createElement("div");
+            let start = n;
+            while (start.previousSibling && !/^(H3|DIV|P|UL|OL)$/.test(start.previousSibling.tagName || "")) start = start.previousSibling;
+            editor.insertBefore(div, start);
+            while (div.nextSibling && !/^(H3|DIV|P|UL|OL)$/.test(div.nextSibling.tagName || "")) div.appendChild(div.nextSibling);
+            return div;
+        }
+        const isHeading = () => {
+            let n = document.getSelection().anchorNode;
+            while (n && n !== editor) { if (n.nodeName === "H3") return true; n = n.parentNode; }
+            return false;
+        };
+        function caretTo(el, atEnd) {
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            r.collapse(!atEnd);
+            const sel = document.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(r);
+        }
+        function retag(el, tag) {
+            const n = document.createElement(tag);
+            while (el.firstChild) n.appendChild(el.firstChild);
+            if (!n.firstChild) n.appendChild(document.createElement("br"));
+            el.replaceWith(n);
+            caretTo(n, true);
+            return n;
+        }
+        function toggleHeading() {
+            const b = currentBlock();
+            if (!b) {
+                const h = document.createElement("h3");
+                h.appendChild(document.createElement("br"));
+                editor.appendChild(h);
+                caretTo(h, false);
+            } else if (b.tagName === "H3") retag(b, "div");
+            else if (b.tagName !== "UL" && b.tagName !== "OL") {
+                const h = retag(b, "h3");
+                h.querySelectorAll("b,strong").forEach(x => x.replaceWith(...x.childNodes)); // заголовок і так жирний
+            }
+        }
+        // Enter у кінці підзаголовка — новий рядок уже звичайним текстом
+        editor.addEventListener("keydown", e => {
+            if (e.key !== "Enter" || e.shiftKey || !isHeading()) return;
+            const b = currentBlock(), sel = document.getSelection();
+            const r = document.createRange();
+            r.selectNodeContents(b);
+            r.setStart(sel.getRangeAt(0).endContainer, sel.getRangeAt(0).endOffset);
+            if (r.toString().length) return; // курсор не в кінці — звичайна поведінка
+            e.preventDefault();
+            const div = document.createElement("div");
+            div.appendChild(document.createElement("br"));
+            b.after(div);
+            caretTo(div, false);
+            updateTools();
+        });
+        function runCmd(cmd) {
+            if (document.activeElement !== editor) editor.focus();
+            if (cmd === "heading") toggleHeading();
+            else if (cmd === "removeFormat") {
+                document.execCommand("removeFormat");
+                const b = currentBlock();
+                if (b && b.tagName === "H3") retag(b, "div");
+            } else document.execCommand(cmd, false, null);
+            updateTools();
+        }
+        function updateTools() {
+            const inside = editor.contains(document.getSelection().anchorNode);
+            document.querySelectorAll("[data-cmd]").forEach(b => {
+                const c = b.dataset.cmd;
+                let on = false;
+                if (inside && c === "heading") on = isHeading();
+                else if (inside && /^(bold|italic|underline|insertUnorderedList|insertOrderedList)$/.test(c)) {
+                    try { on = document.queryCommandState(c); } catch (e) {}
+                }
+                b.classList.toggle("on", on);
+            });
+        }
+        document.querySelectorAll("[data-cmd]").forEach(b => {
+            b.addEventListener("mousedown", e => e.preventDefault());
+            b.addEventListener("click", () => runCmd(b.dataset.cmd));
+        });
+        document.addEventListener("selectionchange", updateTools);
+        editor.addEventListener("keyup", updateTools);
+        // Вставка лише тексту (без шрифтів і кольорів з Word / сайтів); абзаци зберігаються
+        editor.addEventListener("paste", e => {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData("text/plain");
+            const html = text.replace(/\r/g, "").split(/\n/).map(l => esc(l) || "<br>").join("<br>");
+            document.execCommand("insertHTML", false, html);
         });
 
         async function send(kind, body) {
