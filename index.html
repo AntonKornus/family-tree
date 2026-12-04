@@ -1141,43 +1141,52 @@
         location.reload();
     }
 
+    // Покоління рахуємо за зв'язками: діти на рядок вище батьків, подружжя в одному рядку,
+    // брати й сестри разом; людину піднімаємо ближче до її дітей, щоб не було порожніх рядів.
+    // Рік народження використовується лише для людей без жодних зв'язків у дереві.
     function computeGenerationLevels(people) {
-        const levels = {}, byId = {};
-        people.forEach(p => {
-            byId[String(p.id)] = p;
-        });
-        people.forEach(p => {
-            const y = extractYearNum(p.birthYear);
-            levels[p.id] = y ? Math.floor((y - 1850) / 25) : 0;
-        });
-        for (let iter = 0; iter < 15; iter++) {
+        const S = String, byId = {}, kids = {};
+        people.forEach(p => byId[S(p.id)] = p);
+        const parentsOf = p => [p.fatherId, p.motherId].filter(id => id && byId[S(id)]).map(S);
+        const spouse = p => p.spouseId && byId[S(p.spouseId)] ? S(p.spouseId) : null;
+        people.forEach(p => parentsOf(p).forEach(pid => (kids[pid] ||= []).push(S(p.id))));
+        const L = {};
+        people.forEach(p => L[S(p.id)] = 0);
+        const minKid = id => kids[id] ? Math.min(...kids[id].map(k => L[k])) : Infinity;
+        for (let it = 0; it < 60; it++) {
             let changed = false;
-            people.forEach(p => {
-                [p.fatherId, p.motherId].forEach(pid => {
-                    if (pid && levels[pid] !== undefined && levels[p.id] <= levels[pid]) {
-                        levels[p.id] = levels[pid] + 1;
-                        changed = true;
-                    }
-                });
-                if (p.spouseId && levels[p.spouseId] !== undefined) {
-                    const maxL = Math.max(levels[p.id], levels[p.spouseId]);
-                    if (levels[p.id] !== maxL || levels[p.spouseId] !== maxL) {
-                        levels[p.id] = maxL;
-                        levels[p.spouseId] = maxL;
-                        changed = true;
-                    }
+            const raise = (id, v) => {
+                if (L[id] < v) {
+                    L[id] = v;
+                    changed = true;
                 }
-            });
+            };
             people.forEach(p => {
-                [p.fatherId, p.motherId].forEach(pid => {
-                    if (pid && levels[pid] !== undefined && levels[p.id] - levels[pid] > 1 && byId[pid] && !byId[pid].fatherId && !byId[pid].motherId) {
-                        levels[pid] = levels[p.id] - 1;
-                        changed = true;
-                    }
-                });
+                const id = S(p.id), sp = spouse(p);
+                parentsOf(p).forEach(pid => raise(id, L[pid] + 1));
+                if (sp) {
+                    raise(id, L[sp]);
+                    raise(sp, L[id]);
+                }
+                // підняти до дітей (разом із чоловіком/дружиною), якщо між ними порожній ряд
+                const t = Math.min(minKid(id), sp ? minKid(sp) : Infinity) - 1;
+                if (t !== Infinity && t > L[id]) {
+                    raise(id, t);
+                    if (sp) raise(sp, t);
+                }
             });
             if (!changed) break;
         }
+        // Люди без зв'язків — у ряд за роком народження, порівняно з іншими
+        const linked = p => parentsOf(p).length || kids[S(p.id)] || spouse(p);
+        const era = p => (extractYearNum(p.birthYear) - 1850) / 25;
+        const ref = people.filter(p => linked(p) && extractYearNum(p.birthYear)).map(p => L[S(p.id)] - era(p));
+        const shift = ref.length ? ref.reduce((a, b) => a + b, 0) / ref.length : 0;
+        people.forEach(p => {
+            if (!linked(p) && extractYearNum(p.birthYear)) L[S(p.id)] = Math.max(0, Math.round(era(p) + shift));
+        });
+        const levels = {};
+        people.forEach(p => levels[p.id] = L[S(p.id)]);
         return levels;
     }
 
@@ -1360,6 +1369,9 @@
         return set;
     }
 
+    // Вузол-«хаб» між подружжям вважається підсвіченим, якщо підсвічений хтось із батьків
+    const inFocus = id => focusSet.has(String(id)) || (hubParents[id] || []).some(p => focusSet.has(p));
+
     function setFocus(id) {
         if (!network || !edgesDS) return;
         focusSet = id == null ? null : lineageOf(id);
@@ -1367,12 +1379,283 @@
             id: e.id,
             color: {
                 ...e.color,
-                opacity: !focusSet || (focusSet.has(String(e.from)) && focusSet.has(String(e.to))) ? 1 : 0.15
+                opacity: !focusSet || (inFocus(e.from) && inFocus(e.to)) ? 1 : 0.15
             }
         })));
         network.redraw();
         onFocusChanged();
     }
+
+    // ================= Розкладка дерева =================
+    // Власна розкладка замість стандартної vis-network: вона знає про сім'ї.
+    //  1) подружжя стоїть поруч як одна «сім'я»;
+    //  2) порядок у кожному поколінні підбирається так, щоб лінії між поколіннями якнайменше перетинались
+    //     (діти — над батьками, батьки — під дітьми; брати й сестри — за роком народження);
+    //  3) по горизонталі кожна сім'я тягнеться до своїх батьків і дітей, не налазячи на сусідів;
+    //  4) лінії до спільних дітей виходять з однієї точки посередині між батьками.
+    const LAYOUT = {levelGap: 150, coupleGap: 26, siblingGap: 34, familyGap: 80};
+
+    function computeLayout(people, levels, widthOf) {
+        const S = id => String(id);
+        const byId = {};
+        people.forEach(p => byId[S(p.id)] = p);
+        const has = id => id !== null && id !== undefined && id !== "" && byId[S(id)];
+        const yearOf = p => extractYearNum(p.birthYear) || 9999;
+        const spouseOfP = p => (has(p.spouseId) && byId[S(p.spouseId)]) ||
+            people.find(x => has(x.spouseId) && S(x.spouseId) === S(p.id)) || null;
+
+        // --- 1. «Сім'ї»: одна людина або подружжя на одному рівні ---
+        const unitOf = {}, units = [];
+        people.slice().sort((a, b) => yearOf(a) - yearOf(b)).forEach(p => {
+            if (unitOf[S(p.id)]) return;
+            const sp = spouseOfP(p);
+            const members = sp && !unitOf[S(sp.id)] && levels[sp.id] === levels[p.id] ? [p, sp] : [p];
+            const u = {id: units.length, members, level: levels[p.id] || 0, links: []};
+            members.forEach(m => unitOf[S(m.id)] = u);
+            units.push(u);
+        });
+
+        // --- 2. Зв'язки «дитина — батьки» між сім'ями ---
+        // anchor: "hub" — від середини подружжя; інакше id одного з батьків
+        const links = [];
+        people.forEach(c => {
+            const f = has(c.fatherId) && byId[S(c.fatherId)], m = has(c.motherId) && byId[S(c.motherId)];
+            const cu = unitOf[S(c.id)];
+            const add = (pu, anchor) => {
+                const l = {child: c, cu, pu, anchor};
+                links.push(l);
+                cu.links.push(l);
+                pu.links.push(l);
+            };
+            if (f && m && unitOf[S(f.id)] === unitOf[S(m.id)]) add(unitOf[S(f.id)], "hub");
+            else [f, m].filter(Boolean).forEach(par => add(unitOf[S(par.id)], S(par.id)));
+        });
+
+        const lvls = [...new Set(units.map(u => u.level))].sort((a, b) => a - b);
+        const rows = {};
+        lvls.forEach(l => rows[l] = []);
+        units.forEach(u => rows[u.level].push(u));
+
+        // Порядок подружжя всередині сім'ї: той, чиї батьки лівіше, — ліворуч
+        const memberOffsets = u => {
+            const ws = u.members.map(m => widthOf(m.id));
+            const total = ws.reduce((a, b) => a + b, 0) + LAYOUT.coupleGap * (ws.length - 1);
+            let x = -total / 2;
+            const off = {};
+            u.members.forEach((m, i) => {
+                off[S(m.id)] = x + ws[i] / 2;
+                x += ws[i] + LAYOUT.coupleGap;
+            });
+            u.w = total;
+            u.off = off;
+        };
+        units.forEach(memberOffsets);
+
+        // Початкові позиції: щільно в рядку
+        const pack = row => {
+            let x = 0;
+            row.forEach((u, i) => {
+                if (i) x += LAYOUT.familyGap;
+                u.x = x + u.w / 2;
+                x += u.w;
+            });
+            const mid = x / 2;
+            row.forEach(u => u.x -= mid);
+        };
+        lvls.forEach(l => {
+            rows[l].sort((a, b) => yearOf(a.members[0]) - yearOf(b.members[0]));
+            pack(rows[l]);
+        });
+
+        // Точка, з якої виходить лінія до дитини (у батьківській сім'ї) і куди приходить (у дитячій)
+        const parentX = l => l.pu.x + (l.anchor === "hub" ? hubOffset(l.pu) : l.pu.off[l.anchor]);
+        const childX = l => l.cu.x + l.cu.off[S(l.child.id)];
+        const hubOffset = u => u.members.length === 2 ? (u.off[S(u.members[0].id)] + u.off[S(u.members[1].id)]) / 2 : 0;
+
+        // --- 3. Порядок у рядках: мінімізуємо перехрещення, а потім довжину ліній ---
+        const lineLength = (ls = links) => ls.reduce((s, l) => s + Math.abs(parentX(l) - childX(l)), 0);
+        const cost = (ls = links) => crossings(ls) * 100000 + lineLength(ls);
+        // Лінії, що торкаються рядка (для швидкої оцінки перестановок у ньому)
+        const linksAt = {};
+        links.forEach(l => [l.pu.level, l.cu.level].forEach(v => (linksAt[v] ||= new Set()).add(l)));
+        const crossings = (ls = links) => {
+            let n = 0;
+            const byPair = {};
+            ls.forEach(l => {
+                const k = l.pu.level + ":" + l.cu.level;
+                (byPair[k] ||= []).push([parentX(l), childX(l)]);
+            });
+            Object.values(byPair).forEach(arr => {
+                for (let i = 0; i < arr.length; i++)
+                    for (let j = i + 1; j < arr.length; j++)
+                        if ((arr[i][0] - arr[j][0]) * (arr[i][1] - arr[j][1]) < 0) n++;
+            });
+            return n;
+        };
+        const bary = (u, dir) => {
+            // dir: "up" — дивимось на батьків, "down" — на дітей, "both"
+            const xs = [];
+            u.links.forEach(l => {
+                if (l.cu === u && dir !== "down") xs.push(parentX(l) - u.off[S(l.child.id)]);
+                if (l.pu === u && dir !== "up") xs.push(childX(l) - (l.anchor === "hub" ? hubOffset(u) : u.off[l.anchor]));
+            });
+            return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
+        };
+        const orderRow = (l, dir) => {
+            const row = rows[l];
+            row.forEach(u => {
+                const b = bary(u, dir);
+                u.key = b === null ? u.x : b;
+            });
+            row.sort((a, b) => a.key - b.key || yearOf(a.members[0]) - yearOf(b.members[0]));
+            pack(row);
+        };
+        const flipCouples = () => units.forEach(u => {
+            if (u.members.length !== 2) return;
+            const px = m => {
+                const ls = links.filter(l => l.child === m);
+                return ls.length ? ls.reduce((s, l) => s + parentX(l), 0) / ls.length : null;
+            };
+            const [a, b] = u.members, xa = px(a), xb = px(b);
+            const swap = xa !== null && xb !== null ? xa > xb
+                : xa !== null ? xa > u.x : xb !== null ? xb < u.x : a.gender === "F" && b.gender !== "F";
+            if (swap) {
+                u.members.reverse();
+                memberOffsets(u);
+            }
+        });
+        const snapshot = () => lvls.map(l => rows[l].map(u => [u, u.members.slice()]));
+        const restore = snap => snap.forEach((row, i) => {
+            rows[lvls[i]] = row.map(([u, ms]) => {
+                u.members = ms;
+                memberOffsets(u);
+                return u;
+            });
+            pack(rows[lvls[i]]);
+        });
+        // --- 4. Координати x: кожна сім'я тягнеться до своїх батьків і дітей ---
+        // Для рядка: мінімум суми квадратів відхилень від бажаних позицій за умови, що сім'ї не налазять
+        // (ізотонічна регресія, алгоритм «pool adjacent violators»)
+        const sameParents = (a, b) => a.members.some(m => b.members.some(n =>
+            (has(m.fatherId) && S(m.fatherId) === S(n.fatherId)) || (has(m.motherId) && S(m.motherId) === S(n.motherId))));
+        const placeRow = row => {
+            if (!row.length) return;
+            const c = [0];
+            for (let i = 1; i < row.length; i++)
+                c[i] = c[i - 1] + (row[i - 1].w + row[i].w) / 2 +
+                    (sameParents(row[i - 1], row[i]) ? LAYOUT.siblingGap : LAYOUT.familyGap);
+            const blocks = [];
+            row.forEach((u, i) => {
+                const b = bary(u, "both");
+                const wgt = b === null ? 0.05 : u.links.length;
+                blocks.push({sum: ((b === null ? u.x : b) - c[i]) * wgt, w: wgt, n: 1});
+                while (blocks.length > 1) {
+                    const B = blocks[blocks.length - 1], A = blocks[blocks.length - 2];
+                    if (A.sum / A.w <= B.sum / B.w) break;
+                    blocks.splice(-2, 2, {sum: A.sum + B.sum, w: A.w + B.w, n: A.n + B.n});
+                }
+            });
+            let i = 0;
+            blocks.forEach(B => {
+                const y = B.sum / B.w;
+                for (let k = 0; k < B.n; k++, i++) row[i].x = y + c[i];
+            });
+        };
+        function placeAll() {
+            for (let it = 0; it < 30; it++) (it % 2 ? lvls.slice().reverse() : lvls).forEach(l => placeRow(rows[l]));
+        }
+
+
+        // Сусідні перестановки, якщо вони зменшують перехрещення / довжину ліній
+        const transpose = () => lvls.forEach(l => {
+            const row = rows[l], ls = [...(linksAt[l] || [])];
+            if (!ls.length) return;
+            for (let i = 0; i + 1 < row.length; i++) {
+                const before = cost(ls);
+                [row[i], row[i + 1]] = [row[i + 1], row[i]];
+                pack(row);
+                if (cost(ls) >= before) {
+                    [row[i], row[i + 1]] = [row[i + 1], row[i]];
+                    pack(row);
+                }
+            }
+        });
+        const sweeps = () => {
+            let best = snapshot(), bestC = cost();
+            for (let it = 0; it < 24; it++) {
+                if (it % 2 === 0) lvls.forEach(l => orderRow(l, it < 8 ? "up" : "both"));
+                else lvls.slice().reverse().forEach(l => orderRow(l, it < 8 ? "down" : "both"));
+                flipCouples();
+                if (it >= 12 || people.length < 120) transpose();
+                const c = cost();
+                if (c < bestC) {
+                    bestC = c;
+                    best = snapshot();
+                }
+            }
+            return best;
+        };
+        // Стартовий порядок «від сім'ї до її предків і нащадків» (обхід у глибину), щоб гілки трималися купкою
+        const dfsOrder = startRows => {
+            const seen = new Set(), order = [];
+            const visit = u => {
+                if (seen.has(u)) return;
+                seen.add(u);
+                order.push(u);
+                const ps = u.links.filter(l => l.cu === u).map(l => l.pu);
+                const ks = u.links.filter(l => l.pu === u).map(l => l.cu)
+                    .sort((a, b) => yearOf(a.members[0]) - yearOf(b.members[0]));
+                ps.forEach(visit);
+                ks.forEach(visit);
+            };
+            startRows.forEach(l => rows[l].slice().forEach(visit));
+            lvls.forEach(l => {
+                rows[l].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+                pack(rows[l]);
+            });
+        };
+        const starts = [
+            () => lvls.forEach(l => {
+                rows[l].sort((a, b) => yearOf(a.members[0]) - yearOf(b.members[0]));
+                pack(rows[l]);
+            }),
+            () => dfsOrder(lvls.slice().reverse()),
+            () => dfsOrder(lvls)
+        ];
+        let bestAll = null, bestCost = Infinity, bestCross = 0;
+        starts.forEach(start => {
+            start();
+            restore(sweeps());
+            placeAll();
+            const c = cost();
+            if (c < bestCost) {
+                bestCost = c;
+                bestCross = crossings();
+                bestAll = snapshot();
+            }
+        });
+        restore(bestAll);
+        const bestC = bestCross;
+
+        placeAll();
+
+        // --- 5. Результат ---
+        const pos = {}, hubs = [];
+        units.forEach(u => u.members.forEach(m => pos[S(m.id)] = {x: u.x + u.off[S(m.id)], y: -u.level * LAYOUT.levelGap}));
+        units.forEach(u => {
+            if (u.members.length !== 2) return;
+            const kids = links.filter(l => l.pu === u && l.anchor === "hub").map(l => S(l.child.id));
+            if (!kids.length) return;
+            hubs.push({
+                id: "hub:" + u.members.map(m => S(m.id)).join("+"), parents: u.members.map(m => S(m.id)), kids,
+                x: u.x + hubOffset(u), y: -u.level * LAYOUT.levelGap
+            });
+        });
+        const direct = links.filter(l => l.anchor !== "hub").map(l => ({from: l.anchor, to: S(l.child.id)}));
+        return {pos, hubs, direct, crossings: bestC};
+    }
+
+    let hubParents = {}; // id вузла-«хаба» -> [id батька, id матері]
 
     function renderTree() {
         const nodes = new vis.DataSet(), spousePairs = new Set();
@@ -1390,20 +1673,20 @@
                 if (pid) (kin.kids[String(pid)] ||= []).push(String(p.id));
             });
         });
-        const maxW = Math.max(190, ...Object.values(cardInfo).map(c => c.w));
+        const L = computeLayout(familyData, levels, id => cardInfo[id].w);
         const parentEdge = {
             color: {color: "#a0aec0"}, width: 1.5,
-            smooth: {type: "cubicBezier", forceDirection: "vertical", roundness: 0.45}
+            smooth: {type: "cubicBezier", forceDirection: "vertical", roundness: 0.5}
         };
+        hubParents = {};
 
         familyData.forEach(p => {
-            nodes.add({id: p.id, level: levels[p.id] || 0, shape: "custom", ctxRenderer: drawCard,
+            const xy = L.pos[String(p.id)];
+            nodes.add({id: p.id, x: xy.x, y: xy.y, shape: "custom", ctxRenderer: drawCard,
                 title: cardInfo[p.id].truncated ? p.name : undefined}); // підказка лише для обрізаних імен
-            if (p.fatherId) edgesDS.add({from: p.fatherId, to: p.id, ...parentEdge});
-            if (p.motherId) edgesDS.add({from: p.motherId, to: p.id, ...parentEdge});
             if (p.spouseId) {
                 const key = [String(p.id), String(p.spouseId)].sort().join("-");
-                if (!spousePairs.has(key)) {
+                if (!spousePairs.has(key) && L.pos[String(p.spouseId)]) {
                     spousePairs.add(key);
                     edgesDS.add({
                         from: p.id, to: p.spouseId, dashes: [6, 4], width: 1.5,
@@ -1412,34 +1695,30 @@
                 }
             }
         });
+        // Спільні діти подружжя — від точки посередині між батьками
+        L.hubs.forEach(h => {
+            hubParents[h.id] = h.parents;
+            nodes.add({
+                id: h.id, x: h.x, y: h.y, shape: "dot", size: 4, color: {background: "#a0aec0", border: "#a0aec0"},
+                chosen: false
+            });
+            h.kids.forEach(k => edgesDS.add({from: h.id, to: k, ...parentEdge}));
+        });
+        L.direct.forEach(d => edgesDS.add({from: d.from, to: d.to, ...parentEdge}));
 
         network = new vis.Network($("network"), {nodes, edges: edgesDS}, {
-            layout: {
-                hierarchical: {
-                    enabled: true,
-                    direction: "DU", // наймолодші згори, предки внизу
-                    sortMethod: "directed",
-                    levelSeparation: 130,
-                    nodeSpacing: maxW + 40,
-                    treeSpacing: maxW + 80,
-                    blockShifting: true,
-                    edgeMinimization: true,
-                    parentCentralization: true
-                }
-            },
+            layout: {hierarchical: false},
             edges: {arrows: {to: false}, chosen: false},
             physics: false,
-            interaction: {hover: true, tooltipDelay: 400, navigationButtons: false}
+            interaction: {hover: true, tooltipDelay: 400, navigationButtons: false, dragNodes: false}
         });
         network.on("click", params => {
-            if (params.nodes.length > 0) {
-                const person = familyData.find(x => String(x.id) === String(params.nodes[0]));
-                if (person) openSidebar(person);
-            } else closeSidebar();
+            const person = params.nodes.length && familyData.find(x => String(x.id) === String(params.nodes[0]));
+            if (person) openSidebar(person); else closeSidebar();
         });
         // Наведення показує зв'язки тимчасово, лише поки нічого не закріплено кліком
         network.on("hoverNode", e => {
-            if (pinnedId == null) setFocus(e.node);
+            if (pinnedId == null && !hubParents[e.node]) setFocus(e.node);
         });
         network.on("blurNode", () => {
             if (pinnedId == null) setFocus(null);
