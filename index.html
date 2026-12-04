@@ -661,6 +661,7 @@
         /* Хронологія */
         .tl {
             position: relative;
+            overflow-x: clip;
             min-height: 100%;
             background: #fff
         }
@@ -735,7 +736,8 @@
             align-items: center;
             gap: 6px;
             padding: 0 8px;
-            background: rgba(255, 255, 255, .92);
+            background: #fff;
+            box-shadow: 1px 0 0 var(--border);
             font-size: 12.5px;
             white-space: nowrap;
             overflow: hidden;
@@ -780,6 +782,82 @@
 
         .tl-bar.unknown {
             background: linear-gradient(90deg, var(--c) 60%, transparent)
+        }
+
+        /* Хронологія на телефоні: ім'я над смугою */
+        .tl-mobile .tl-row {
+            height: 44px
+        }
+
+        .tl-mobile .tl-bar {
+            top: 28px;
+            height: 10px;
+            border-radius: 5px
+        }
+
+        .tl-name {
+            position: absolute;
+            left: 10px;
+            right: 10px;
+            top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            white-space: nowrap;
+            z-index: 1
+        }
+
+        .tl-name span {
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .tl-name small {
+            color: #718096;
+            flex: none
+        }
+
+        .tl-name .mini-av {
+            width: 20px;
+            height: 20px;
+            font-size: 8px;
+            border-width: 1.5px
+        }
+
+        .tl-mobile .tl-ev-label {
+            font-size: 10.5px
+        }
+
+        .tl-mobile .tl-tick {
+            font-size: 10px
+        }
+
+        .sb-events {
+            font-size: 13px;
+            line-height: 1.5
+        }
+
+        .sb-events ul {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 4px
+        }
+
+        .sb-events li {
+            background: #fffaf0;
+            border: 1px solid #fbd38d;
+            color: #7b341e;
+            border-radius: 12px;
+            padding: 1px 8px;
+            font-size: 12px
+        }
+
+        .sb-events li small {
+            color: #9c4221;
+            opacity: .8
         }
 
         .tl-note {
@@ -1024,6 +1102,7 @@
         <div class="person-short-bio" id="sb-short-bio"></div>
         <div id="sb-relation"></div>
         <div id="sb-family" class="sb-family"></div>
+        <div id="sb-events" class="sb-events"></div>
         <div class="card-actions">
             <button class="btn" onclick="openFullBioWindow()">📄 Відкрити досьє у новому вікні</button>
             <button class="btn btn-outline" id="btn-add-parent" onclick="addParentToCurrent()">👪 + Додати батька / матір</button>
@@ -1849,6 +1928,9 @@
         img.style.display = "none";
         $("sb-relation").innerHTML = relationHtml(p);
         $("sb-family").innerHTML = familyHtml(p);
+        const evs = eventsInLife(p);
+        $("sb-events").innerHTML = evs.length ? `<div class="fam-k">Історичні події за життя</div><ul>${evs.map(e =>
+            `<li>${esc(e.t)} <small>${esc(e.age)}</small></li>`).join("")}</ul>` : "";
         $("sidebar").classList.add("active");
         // Адреса сторінки веде на цю людину — її можна скопіювати й надіслати
         history.replaceState(null, "", "?person=" + encodeURIComponent(p.id));
@@ -3005,20 +3087,41 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
     }, true);
 
     // ---------- Хронологія ----------
+    // [початок, кінець, назва, коротка назва для телефона]
     const EVENTS = [
-        [1914, 1918, "Перша світова війна"],
-        [1917, 1921, "Українська революція"],
-        [1921, 1923, "Голод 1921–1923"],
-        [1929, 1932, "Колективізація, розкуркулення"],
-        [1932, 1933, "Голодомор"],
-        [1937, 1938, "Великий терор"],
-        [1939, 1945, "Друга світова війна"],
-        [1946, 1947, "Голод 1946–1947"],
-        [1986, 1986, "Чорнобиль"],
-        [1991, 1991, "Незалежність України"],
-        [2014, THIS_YEAR, "Російсько-українська війна"],
-        [2022, 2022, "Повномасштабне вторгнення"]
+        [1914, 1918, "Перша світова війна", "Перша світова"],
+        [1917, 1921, "Українська революція", "Революція"],
+        [1921, 1923, "Голод 1921–1923", "Голод 1921"],
+        [1929, 1932, "Колективізація, розкуркулення", "Колективізація"],
+        [1932, 1933, "Голодомор", "Голодомор"],
+        [1937, 1938, "Великий терор", "Терор"],
+        [1939, 1945, "Друга світова війна", "Друга світова"],
+        [1946, 1947, "Голод 1946–1947", "Голод 1946"],
+        [1986, 1986, "Чорнобиль", "Чорнобиль"],
+        [1991, 1991, "Незалежність України", "Незалежність"],
+        [2014, THIS_YEAR, "Російсько-українська війна", "Війна з 2014"],
+        [2022, 2022, "Повномасштабне вторгнення", "2022"]
     ];
+
+    // Роки життя для шкали: {b, d, end, alive, unknown}
+    function lifeSpan(p) {
+        const b = extractYearNum(p.birthYear), d = extractYearNum(p.deathYear);
+        if (!b) return null;
+        const alive = !d && b > THIS_YEAR - 100;
+        return {b, d, alive, unknown: !d && !alive, end: d || (alive ? THIS_YEAR : Math.min(b + 70, THIS_YEAR))};
+    }
+
+    // Які історичні події людина пережила і в якому віці (лише коли життя точно їх охоплює)
+    function eventsInLife(p) {
+        const s = lifeSpan(p);
+        if (!s) return [];
+        const last = s.d || (s.alive ? THIS_YEAR : null);
+        return EVENTS.filter(([a, b]) => s.b <= b && (last === null ? false : last >= a)).map(([a, b, t]) => {
+            const from = Math.max(0, a - s.b), to = Math.min(b, last) - s.b;
+            const age = from === to ? `${from}` : `${from}–${to}`;
+            return {t, age: s.b > a ? "з народження" : `вік ${age}`};
+        });
+    }
 
     function renderTimeline() {
         const el = $("view-timeline");
@@ -3028,36 +3131,44 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             el.innerHTML = '<div class="gaps-wrap"><h2>Хронологія</h2><p class="view-hint">Додайте роки народження, щоб побачити шкалу.</p></div>';
             return;
         }
-        const LABEL = innerWidth <= 640 ? 160 : 230, minY = Math.floor((extractYearNum(dated[0].birthYear) - 5) / 10) * 10, maxY = THIS_YEAR + 3;
-        const ppy = Math.max(6, (el.clientWidth - LABEL - 40) / (maxY - minY));
-        const X = y => LABEL + (y - minY) * ppy, W = LABEL + (maxY - minY) * ppy + 20;
+        // На телефоні: ім'я над смугою, уся шкала в ширину екрана без горизонтальної прокрутки
+        const mobile = el.clientWidth <= 640;
+        const LABEL = mobile ? 12 : 230, RIGHT = mobile ? 12 : 30;
+        const minY = Math.floor((extractYearNum(dated[0].birthYear) - 5) / 10) * 10, maxY = THIS_YEAR + 2;
+        const ppy = Math.max(mobile ? 0 : 4, (el.clientWidth - LABEL - RIGHT) / (maxY - minY));
+        const X = y => LABEL + (y - minY) * ppy, W = mobile ? el.clientWidth : LABEL + (maxY - minY) * ppy + RIGHT;
+        const step = ppy * 10 < 40 ? 20 : 10;
         // Події — у кілька «доріжок», щоб підписи не налазили один на одного
-        const lanes = [];
-        const evs = EVENTS.filter(([a, b]) => b >= minY).map(([a, b, t]) => {
-            const x = X(Math.max(a, minY)), w = Math.max(3, (b - Math.max(a, minY) + 1) * ppy), tw = t.length * 6.3 + 10;
-            let lane = lanes.findIndex(end => end < x);
+        const lanes = [], mctx = document.createElement("canvas").getContext("2d");
+        mctx.font = `600 ${mobile ? 10.5 : 11}px ${FONT}`;
+        const evs = EVENTS.filter(([a, b]) => b >= minY).map(([a, b, t, short]) => {
+            const label = mobile ? short : t;
+            const x = X(Math.max(a, minY)), w = Math.max(3, (b - Math.max(a, minY) + 1) * ppy);
+            const tw = mctx.measureText(label).width + 8;
+            const lx = Math.min(x, W - tw); // підпис не вилазить за правий край
+            let lane = lanes.findIndex(end => end < lx);
             if (lane < 0) lane = lanes.push(0) - 1;
-            lanes[lane] = x + Math.max(w, tw);
-            return {a, b, t, x, w, lane};
+            lanes[lane] = lx + tw;
+            return {a, b, t, label, x, w, lx, lane};
         });
-        const HEAD = 34 + lanes.length * 18;
+        const LANE = 16, HEAD = 24 + lanes.length * LANE + 6;
         const ticks = [];
-        for (let y = minY; y <= maxY; y += 10) ticks.push(`<div class="tl-tick" style="left:${X(y)}px">${y}</div>`);
+        for (let y = Math.ceil(minY / step) * step; y <= maxY; y += step) ticks.push(`<div class="tl-tick" style="left:${X(y)}px">${y}</div>`);
         const rows = dated.map(p => {
-            const b = extractYearNum(p.birthYear), dY = extractYearNum(p.deathYear);
-            const alive = !dY && b > THIS_YEAR - 100;
-            const end = dY || (alive ? THIS_YEAR : Math.min(b + 70, THIS_YEAR));
-            const g = GENDER[p.gender] || GENDER.M;
-            const cls = dY ? "" : alive ? "alive" : "unknown";
-            const tip = `${p.name}\n${lifeDatesLong(p) || ""}${p.birthPlace ? "\n" + p.birthPlace : ""}${!dY && !alive ? "\nдата смерті невідома" : ""}`;
-            return `<div class="tl-row" id="tl-${esc(p.id)}" data-pid="${esc(p.id)}" data-open="${esc(p.id)}" title="${esc(tip)}">
-                <div class="tl-label">${miniAvatar(p)}<span>${esc(p.name)}</span></div>
-                <div class="tl-bar ${cls}" style="left:${X(b)}px;width:${Math.max(4, (end - b) * ppy)}px;--c:${g.accent}">
-                    <span>${b}${dY ? "–" + dY : alive ? "" : "–?"}</span></div></div>`;
+            const s = lifeSpan(p), g = GENDER[p.gender] || GENDER.M;
+            const cls = s.d ? "" : s.alive ? "alive" : "unknown";
+            const years = `${s.b}${s.d ? "–" + s.d : s.alive ? "" : "–?"}`;
+            const tip = `${p.name}\n${lifeDatesLong(p) || ""}${p.birthPlace ? "\n" + p.birthPlace : ""}${s.unknown ? "\nдата смерті невідома" : ""}`;
+            const bar = `<div class="tl-bar ${cls}" style="left:${X(s.b)}px;width:${Math.max(4, (s.end - s.b) * ppy)}px;--c:${g.accent}">` +
+                (mobile ? "" : `<span>${years}</span>`) + `</div>`;
+            const label = mobile
+                ? `<div class="tl-name">${miniAvatar(p)}<span>${esc(p.name)}</span><small>${years}</small></div>`
+                : `<div class="tl-label">${miniAvatar(p)}<span>${esc(p.name)}</span></div>`;
+            return `<div class="tl-row" id="tl-${esc(p.id)}" data-pid="${esc(p.id)}" data-open="${esc(p.id)}" title="${esc(tip)}">${label}${bar}</div>`;
         }).join("");
-        el.innerHTML = `<div class="tl" style="width:${W}px">
+        el.innerHTML = `<div class="tl ${mobile ? "tl-mobile" : ""}" style="width:${W}px">
             <div class="tl-head" style="height:${HEAD}px">${ticks.join("")}
-                ${evs.map(e => `<div class="tl-ev-label" style="left:${e.x}px;top:${26 + e.lane * 18}px" title="${e.a}${e.b !== e.a ? "–" + e.b : ""}">${esc(e.t)}</div>`).join("")}
+                ${evs.map(e => `<div class="tl-ev-label" style="left:${e.lx}px;top:${22 + e.lane * LANE}px" title="${esc(e.t)} (${e.a}${e.b !== e.a ? "–" + e.b : ""})">${esc(e.label)}</div>`).join("")}
             </div>
             <div class="tl-body">
                 ${evs.map(e => `<div class="tl-ev" style="left:${e.x}px;width:${e.w}px" title="${esc(e.t)} (${e.a}${e.b !== e.a ? "–" + e.b : ""})"></div>`).join("")}
