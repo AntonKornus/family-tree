@@ -25,6 +25,7 @@
             background: var(--bg);
             color: var(--text);
             height: 100vh;
+            height: 100dvh; /* на телефоні — видима висота без панелі адреси браузера */
             display: flex;
             flex-direction: column;
             overflow: hidden
@@ -891,6 +892,73 @@
             }
         }
 
+        /* ---------- Телефон ---------- */
+        @media (max-width: 640px) {
+            header {
+                padding: 8px 10px;
+                gap: 8px
+            }
+
+
+            .views {
+                order: 3;
+                width: 100%
+            }
+
+            .views button {
+                flex: 1;
+                padding: 6px 2px;
+                font-size: 12px
+            }
+
+            .controls {
+                flex-wrap: nowrap;
+                gap: 6px;
+                flex: 1;
+                justify-content: flex-end
+            }
+
+            .controls .btn {
+                padding: 8px 10px
+            }
+
+            header .lbl {
+                display: none
+            }
+
+            header h1 {
+                font-size: 22px
+            }
+
+            .search-wrap {
+                flex: 1;
+                min-width: 0
+            }
+
+            .search-wrap .search-input {
+                width: 100%;
+                font-size: 16px /* інакше iPhone збільшує сторінку при введенні */
+            }
+
+            .pick-list {
+                position: fixed;
+                left: 8px;
+                right: 8px;
+                top: auto;
+                width: auto
+            }
+
+            #sidebar {
+                width: 100%;
+                padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+                overscroll-behavior: contain
+            }
+
+            .tl-label {
+                width: 150px
+            }
+        }
+
         #loader {
             position: fixed;
             inset: 0;
@@ -919,7 +987,7 @@
 </div>
 
 <header>
-    <h1>🌳 Генеалогічне Дерево</h1>
+    <h1>🌳<span class="lbl"> Генеалогічне Дерево</span></h1>
     <nav class="views" id="views">
         <button data-view="tree" class="active">🌳 Дерево</button>
         <button data-view="timeline">📅 Хронологія</button>
@@ -931,8 +999,8 @@
             <input type="text" class="search-input" id="search" placeholder="Пошук за ім'ям…" autocomplete="off"/>
             <ul class="pick-list" id="search-list"></ul>
         </div>
-        <button class="btn btn-outline" id="btn-fit" onclick="fitTree()">🎯 Відцентрувати</button>
-        <button class="btn" onclick="openModal()">+ Додати людину</button>
+        <button class="btn btn-outline" id="btn-fit" onclick="fitTree()" title="Показати все дерево">🎯<span class="lbl"> Відцентрувати</span></button>
+        <button class="btn" onclick="openModal()" title="Додати людину">+<span class="lbl"> Додати людину</span></button>
         <button class="btn btn-outline" onclick="logout()">Вийти</button>
     </div>
 </header>
@@ -2631,6 +2699,8 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
                 ? items.map((p, i) => `<li data-i="${i}" class="${i === idx ? "active" : ""}">${personRowHtml(p)}</li>`).join("")
                 : q ? '<li class="empty">Нікого не знайдено</li>' : "";
             list.classList.toggle("open", !!list.innerHTML || keepOpen);
+            // на телефоні список закріплений до екрана — ставимо його одразу під полем
+            if (getComputedStyle(list).position === "fixed") list.style.top = input.getBoundingClientRect().bottom + 4 + "px";
             list.querySelector("li.active")?.scrollIntoView({block: "nearest"});
         };
         const update = () => {
@@ -2958,7 +3028,7 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             el.innerHTML = '<div class="gaps-wrap"><h2>Хронологія</h2><p class="view-hint">Додайте роки народження, щоб побачити шкалу.</p></div>';
             return;
         }
-        const LABEL = 230, minY = Math.floor((extractYearNum(dated[0].birthYear) - 5) / 10) * 10, maxY = THIS_YEAR + 3;
+        const LABEL = innerWidth <= 640 ? 160 : 230, minY = Math.floor((extractYearNum(dated[0].birthYear) - 5) / 10) * 10, maxY = THIS_YEAR + 3;
         const ppy = Math.max(6, (el.clientWidth - LABEL - 40) / (maxY - minY));
         const X = y => LABEL + (y - minY) * ppy, W = LABEL + (maxY - minY) * ppy + 20;
         // Події — у кілька «доріжок», щоб підписи не налазили один на одного
