@@ -393,6 +393,7 @@
         <div class="person-short-bio" id="sb-short-bio"></div>
         <div class="card-actions">
             <button class="btn" onclick="openFullBioWindow()">📄 Відкрити досьє у новому вікні</button>
+            <button class="btn btn-outline" id="btn-add-parent" onclick="addParentToCurrent()">👪 + Додати батька / матір</button>
             <button class="btn btn-outline" onclick="addSpouseToCurrent()">💍 + Додати чоловіка / дружину</button>
             <button class="btn btn-outline" onclick="addChildToCurrent()">👶 + Додати дитину цій людині</button>
             <button class="btn btn-outline" onclick="editCurrentPerson()">✏️ Редагувати картку</button>
@@ -883,6 +884,9 @@
             bio.className = "person-short-bio empty";
             bio.innerHTML = '<button class="link-btn" onclick="editCurrentPerson()">+ Додати короткий опис</button>';
         }
+        const pb = $("btn-add-parent");
+        pb.style.display = p.fatherId && p.motherId ? "none" : "";
+        pb.textContent = p.fatherId ? "👩 + Додати матір" : p.motherId ? "👨 + Додати батька" : "👪 + Додати батька / матір";
         const img = $("sb-photo");
         img.src = p.photo || "";
         img.style.display = "none";
@@ -1359,7 +1363,11 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
         });
     }
 
+    // Для кого додаємо батька/матір (після збереження нової людини прив'язуємо її до цієї дитини)
+    let parentFor = null;
+
     function openModal(person = null, presetParent = null, presetSpouse = null) {
+        parentFor = null;
         populateSelects(person ? person.id : null);
         $("modal-title").innerText = person ? "Редагувати картку" : (presetSpouse ? "Додати чоловіка / дружину" : "Додати родича");
         $("f-id").value = person ? person.id : Date.now().toString();
@@ -1404,6 +1412,19 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
 
     function addSpouseToCurrent() {
         if (currentPerson) openModal(null, null, currentPerson);
+    }
+
+    function addParentToCurrent() {
+        const child = currentPerson;
+        if (!child) return;
+        const find = id => id ? familyData.find(x => String(x.id) === String(id)) : null;
+        // Якщо один із батьків уже є — новий, найімовірніше, його чоловік / дружина
+        const other = find(child.fatherId) || find(child.motherId);
+        openModal(null, null, other && !other.spouseId ? other : null);
+        parentFor = child;
+        $("modal-title").innerText = child.fatherId ? "Додати матір" : child.motherId ? "Додати батька" : "Додати батька / матір";
+        $("f-gender").value = child.fatherId ? "F" : "M";
+        if (!other || other.spouseId) $("f-spouse").value = "";
     }
 
     // Стиснення фото перед відправкою (на сервері воно зберігається файлом у Google Диск)
@@ -1459,12 +1480,30 @@ dialog.ac input[type=text],dialog.ac textarea{border:1px solid #cbd5e0;border-ra
             fatherId: $("f-father").value, motherId: $("f-mother").value, spouseId: $("f-spouse").value,
             photo: $("f-photo").value.trim(), shortBio: $("f-short").value.trim()
         };
+        // Додаємо батька/матір: місце має бути вільним
+        const child = parentFor && familyData.find(x => String(x.id) === String(parentFor.id));
+        const parentKey = person.gender === "F" ? "motherId" : "fatherId";
+        if (child && child[parentKey]) {
+            return alert(`У людини «${child.name}» вже вказано ${person.gender === "F" ? "матір" : "батька"}. Змініть стать або відредагуйте картку.`);
+        }
         showLoader(true);
         try {
             await fetch(API_URL, {
                 method: "POST",
                 body: JSON.stringify({action: "save", password: savedPassword, person})
             });
+            if (child) {
+                const up = {
+                    ...child,
+                    [parentKey]: person.id,
+                    birthYear: textDate(child.birthYear),
+                    deathYear: textDate(child.deathYear)
+                };
+                await fetch(API_URL, {
+                    method: "POST",
+                    body: JSON.stringify({action: "save", password: savedPassword, person: up})
+                });
+            }
             if (person.spouseId) {
                 const partner = familyData.find(x => String(x.id) === String(person.spouseId));
                 if (partner && String(partner.spouseId) !== String(person.id)) {
