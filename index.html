@@ -1348,7 +1348,9 @@
     }
 
     // Покоління рахуємо за зв'язками: діти на рядок вище батьків, подружжя в одному рядку,
-    // брати й сестри разом; людину піднімаємо ближче до її дітей, щоб не було порожніх рядів.
+    // людину піднімаємо ближче до її дітей, щоб не було порожніх рядів;
+    // брати й сестри — в одному ряду скрізь, де це можливо (шлюб «через покоління» між родинами
+    // може зробити це неможливим — тоді для цієї групи правило не застосовуємо).
     // Рік народження використовується лише для людей без жодних зв'язків у дереві.
     function computeGenerationLevels(people) {
         const S = String, byId = {}, kids = {};
@@ -1356,33 +1358,63 @@
         const parentsOf = p => [p.fatherId, p.motherId].filter(id => id && byId[S(id)]).map(S);
         const spouse = p => p.spouseId && byId[S(p.spouseId)] ? S(p.spouseId) : null;
         people.forEach(p => parentsOf(p).forEach(pid => (kids[pid] ||= []).push(S(p.id))));
-        const L = {};
+        const ties = []; // групи братів і сестер, які мають стояти в одному ряду
+
+        // Піднімає рівні, доки всі правила не виконані. false — правила суперечать одне одному
+        const solve = L => {
+            const minKid = id => kids[id] ? Math.min(...kids[id].map(k => L[k])) : Infinity;
+            for (let it = 0; it < 80; it++) {
+                let changed = false;
+                const raise = (id, v) => {
+                    if (L[id] < v) {
+                        L[id] = v;
+                        changed = true;
+                    }
+                };
+                people.forEach(p => {
+                    const id = S(p.id), sp = spouse(p);
+                    parentsOf(p).forEach(pid => raise(id, L[pid] + 1));
+                    if (sp) {
+                        raise(id, L[sp]);
+                        raise(sp, L[id]);
+                    }
+                    const t = Math.min(minKid(id), sp ? minKid(sp) : Infinity) - 1;
+                    if (t !== Infinity && t > L[id]) {
+                        raise(id, t);
+                        if (sp) raise(sp, t);
+                    }
+                });
+                ties.forEach(g => {
+                    const m = Math.max(...g.map(id => L[id]));
+                    g.forEach(id => raise(id, m));
+                });
+                if (!changed) return true;
+                if (Object.values(L).some(v => v > people.length + 2)) return false;
+            }
+            return false;
+        };
+        const valid = L => people.every(p => parentsOf(p).every(pid => L[S(p.id)] > L[pid]));
+
+        let L = {};
         people.forEach(p => L[S(p.id)] = 0);
-        const minKid = id => kids[id] ? Math.min(...kids[id].map(k => L[k])) : Infinity;
-        for (let it = 0; it < 60; it++) {
-            let changed = false;
-            const raise = (id, v) => {
-                if (L[id] < v) {
-                    L[id] = v;
-                    changed = true;
-                }
-            };
-            people.forEach(p => {
-                const id = S(p.id), sp = spouse(p);
-                parentsOf(p).forEach(pid => raise(id, L[pid] + 1));
-                if (sp) {
-                    raise(id, L[sp]);
-                    raise(sp, L[id]);
-                }
-                // підняти до дітей (разом із чоловіком/дружиною), якщо між ними порожній ряд
-                const t = Math.min(minKid(id), sp ? minKid(sp) : Infinity) - 1;
-                if (t !== Infinity && t > L[id]) {
-                    raise(id, t);
-                    if (sp) raise(sp, t);
-                }
-            });
-            if (!changed) break;
-        }
+        solve(L);
+        // Групи братів і сестер — від старших поколінь до молодших
+        const groups = [], seenG = new Set();
+        Object.keys(kids).sort((a, b) => L[a] - L[b]).forEach(pid => {
+            const g = kids[pid];
+            const key = g.slice().sort().join("|");
+            if (g.length > 1 && !seenG.has(key)) {
+                seenG.add(key);
+                groups.push(g);
+            }
+        });
+        groups.forEach(g => {
+            ties.push(g);
+            const trial = {...L};
+            if (solve(trial) && valid(trial)) L = trial;
+            else ties.pop();
+        });
+
         // Люди без зв'язків — у ряд за роком народження, порівняно з іншими
         const linked = p => parentsOf(p).length || kids[S(p.id)] || spouse(p);
         const era = p => (extractYearNum(p.birthYear) - 1850) / 25;
@@ -1599,7 +1631,8 @@
     //     (діти — над батьками, батьки — під дітьми; брати й сестри — за роком народження);
     //  3) по горизонталі кожна сім'я тягнеться до своїх батьків і дітей, не налазячи на сусідів;
     //  4) лінії до спільних дітей виходять з однієї точки посередині між батьками.
-    const LAYOUT = {levelGap: 150, coupleGap: 26, siblingGap: 34, familyGap: 80};
+    //  5) діти однієї пари завжди стоять суцільним блоком — між братами й сестрами не потрапляють люди з інших гілок.
+    const LAYOUT = {levelGap: 150, coupleGap: 26, siblingGap: 30, familyGap: 110};
 
     function computeLayout(people, levels, widthOf) {
         const S = id => String(id);
@@ -1637,6 +1670,18 @@
             else [f, m].filter(Boolean).forEach(par => add(unitOf[S(par.id)], S(par.id)));
         });
 
+        // Блок братів і сестер: усі діти однієї батьківської сім'ї (разом зі своїми чоловіками/дружинами).
+        // Якщо в подружжі обидва мають батьків у дереві — блок за чоловіком (дружина «приходить» у його родину).
+        units.forEach(u => {
+            const own = u.links.filter(l => l.cu === u);
+            if (!own.length) {
+                u.block = "solo:" + u.id;
+                return;
+            }
+            const pick = own.find(l => l.child.gender !== "F") || own[0];
+            u.block = "kids:" + pick.pu.id;
+        });
+
         const lvls = [...new Set(units.map(u => u.level))].sort((a, b) => a - b);
         const rows = {};
         lvls.forEach(l => rows[l] = []);
@@ -1658,10 +1703,23 @@
         units.forEach(memberOffsets);
 
         // Початкові позиції: щільно в рядку
+        const gapBetween = (a, b) => a.block === b.block ? LAYOUT.siblingGap : LAYOUT.familyGap;
+        // Зібрати кожен блок докупи (у порядку першої появи), не змінюючи порядку всередині
+        const groupBlocks = row => {
+            const order = [], groups = {};
+            row.forEach(u => {
+                if (!groups[u.block]) {
+                    groups[u.block] = [];
+                    order.push(u.block);
+                }
+                groups[u.block].push(u);
+            });
+            row.splice(0, row.length, ...order.flatMap(b => groups[b]));
+        };
         const pack = row => {
             let x = 0;
             row.forEach((u, i) => {
-                if (i) x += LAYOUT.familyGap;
+                if (i) x += gapBetween(row[i - 1], u);
                 u.x = x + u.w / 2;
                 x += u.w;
             });
@@ -1670,6 +1728,7 @@
         };
         lvls.forEach(l => {
             rows[l].sort((a, b) => yearOf(a.members[0]) - yearOf(b.members[0]));
+            groupBlocks(rows[l]);
             pack(rows[l]);
         });
 
@@ -1683,15 +1742,22 @@
         const cost = (ls = links) => crossings(ls) * 100000 + lineLength(ls);
         // Лінії, що торкаються рядка (для швидкої оцінки перестановок у ньому)
         const linksAt = {};
-        links.forEach(l => [l.pu.level, l.cu.level].forEach(v => (linksAt[v] ||= new Set()).add(l)));
+        links.forEach(l => {
+            for (let v = l.pu.level - 1; v <= l.cu.level + 1; v++) (linksAt[v] ||= new Set()).add(l);
+        });
+        // Перехрещення рахуємо в кожному проміжку між сусідніми рядами; лінія через кілька рядів
+        // ділиться на відрізки (x між її кінцями — пропорційно), тож довгі лінії теж враховуються
         const crossings = (ls = links) => {
             let n = 0;
-            const byPair = {};
+            const byGap = {};
             ls.forEach(l => {
-                const k = l.pu.level + ":" + l.cu.level;
-                (byPair[k] ||= []).push([parentX(l), childX(l)]);
+                const a = l.pu.level, b = l.cu.level, xa = parentX(l), xb = childX(l);
+                for (let v = a; v < b; v++) {
+                    const x0 = xa + (xb - xa) * (v - a) / (b - a), x1 = xa + (xb - xa) * (v + 1 - a) / (b - a);
+                    (byGap[v] ||= []).push([x0, x1]);
+                }
             });
-            Object.values(byPair).forEach(arr => {
+            Object.values(byGap).forEach(arr => {
                 for (let i = 0; i < arr.length; i++)
                     for (let j = i + 1; j < arr.length; j++)
                         if ((arr[i][0] - arr[j][0]) * (arr[i][1] - arr[j][1]) < 0) n++;
@@ -1707,13 +1773,21 @@
             });
             return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
         };
+        // Сортуємо цілі блоки за середнім «тяжінням», а всередині блоку — за тяжінням і роком народження
         const orderRow = (l, dir) => {
             const row = rows[l];
             row.forEach(u => {
                 const b = bary(u, dir);
                 u.key = b === null ? u.x : b;
             });
-            row.sort((a, b) => a.key - b.key || yearOf(a.members[0]) - yearOf(b.members[0]));
+            const groups = {};
+            row.forEach(u => (groups[u.block] ||= []).push(u));
+            const blocks = Object.values(groups).map(us => {
+                us.sort((a, b) => a.key - b.key || yearOf(a.members[0]) - yearOf(b.members[0]));
+                return {us, key: us.reduce((s, u) => s + u.key, 0) / us.length, year: Math.min(...us.map(u => yearOf(u.members[0])))};
+            });
+            blocks.sort((a, b) => a.key - b.key || a.year - b.year);
+            row.splice(0, row.length, ...blocks.flatMap(b => b.us));
             pack(row);
         };
         const flipCouples = () => units.forEach(u => {
@@ -1742,14 +1816,11 @@
         // --- 4. Координати x: кожна сім'я тягнеться до своїх батьків і дітей ---
         // Для рядка: мінімум суми квадратів відхилень від бажаних позицій за умови, що сім'ї не налазять
         // (ізотонічна регресія, алгоритм «pool adjacent violators»)
-        const sameParents = (a, b) => a.members.some(m => b.members.some(n =>
-            (has(m.fatherId) && S(m.fatherId) === S(n.fatherId)) || (has(m.motherId) && S(m.motherId) === S(n.motherId))));
         const placeRow = row => {
             if (!row.length) return;
             const c = [0];
             for (let i = 1; i < row.length; i++)
-                c[i] = c[i - 1] + (row[i - 1].w + row[i].w) / 2 +
-                    (sameParents(row[i - 1], row[i]) ? LAYOUT.siblingGap : LAYOUT.familyGap);
+                c[i] = c[i - 1] + (row[i - 1].w + row[i].w) / 2 + gapBetween(row[i - 1], row[i]);
             const blocks = [];
             row.forEach((u, i) => {
                 const b = bary(u, "both");
@@ -1776,7 +1847,9 @@
         const transpose = () => lvls.forEach(l => {
             const row = rows[l], ls = [...(linksAt[l] || [])];
             if (!ls.length) return;
+            // а) сусіди всередині одного блоку
             for (let i = 0; i + 1 < row.length; i++) {
+                if (row[i].block !== row[i + 1].block) continue;
                 const before = cost(ls);
                 [row[i], row[i + 1]] = [row[i + 1], row[i]];
                 pack(row);
@@ -1784,6 +1857,22 @@
                     [row[i], row[i + 1]] = [row[i + 1], row[i]];
                     pack(row);
                 }
+            }
+            // б) сусідні блоки цілком
+            for (let i = 0; i < row.length;) {
+                let j = i;
+                while (j < row.length && row[j].block === row[i].block) j++;
+                let k = j;
+                while (k < row.length && row[k].block === row[j]?.block) k++;
+                if (j >= row.length) break;
+                const before = cost(ls), saved = row.slice();
+                row.splice(i, k - i, ...row.slice(j, k), ...row.slice(i, j));
+                pack(row);
+                if (cost(ls) >= before) {
+                    row.splice(0, row.length, ...saved);
+                    pack(row);
+                    i = j;
+                } else i = i + (k - j);
             }
         });
         const sweeps = () => {
@@ -1817,12 +1906,14 @@
             startRows.forEach(l => rows[l].slice().forEach(visit));
             lvls.forEach(l => {
                 rows[l].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+                groupBlocks(rows[l]);
                 pack(rows[l]);
             });
         };
         const starts = [
             () => lvls.forEach(l => {
                 rows[l].sort((a, b) => yearOf(a.members[0]) - yearOf(b.members[0]));
+                groupBlocks(rows[l]);
                 pack(rows[l]);
             }),
             () => dfsOrder(lvls.slice().reverse()),
@@ -1858,7 +1949,17 @@
             });
         });
         const direct = links.filter(l => l.anchor !== "hub").map(l => ({from: l.anchor, to: S(l.child.id)}));
-        return {pos, hubs, direct, crossings: bestC};
+        // Перевірка правила: блоки братів і сестер не розірвані
+        const broken = lvls.filter(l => {
+            const seen = new Set();
+            return rows[l].some((u, i) => {
+                if (i && rows[l][i - 1].block === u.block) return false;
+                if (seen.has(u.block)) return true;
+                seen.add(u.block);
+                return false;
+            });
+        }).length;
+        return {pos, hubs, direct, crossings: bestC, brokenBlocks: broken};
     }
 
     let hubParents = {}; // id вузла-«хаба» -> [id батька, id матері]
